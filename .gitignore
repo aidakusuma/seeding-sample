@@ -1,0 +1,6 @@
+credentials.json
+service_account.json
+*.json.bak
+hasil/
+log_*.txt
+__pycache__/

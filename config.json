@@ -1,0 +1,305 @@
+{
+  "_catatan": "Semua ID file Google Sheet ada di sini. Kalau ada file/bulan baru, cukup ganti ID di file ini, script tidak perlu diubah.",
+  "service_account_file": "credentials.json",
+  "rbp_id": "1Vn9tCqYaPOzkZyXnqEV9-l4Ot6G0--vI8ayog2thBBY",
+  "sku_map": {
+    "spreadsheet_id": "1sM3dRB-B2XMH2jk-unyS20miaIBA0HQpBnif46ugOWc",
+    "tab": "SKU_MAP"
+  },
+  "topmid": {
+    "spreadsheet_id": "1CE_3bI5L-uLL3oPLFABGlTLk8JJWyijAJ8awj864jmU",
+    "tab": "TOP MID"
+  },
+  "bulan": {
+    "_catatan": "Batas bulan untuk kolom OKT / NOV / DES. Tanggal format yyyy-mm-dd.",
+    "okt_mulai": "2026-10-01",
+    "nov_mulai": "2026-11-01",
+    "des_mulai": "2026-12-01",
+    "jan_mulai": "2027-01-01"
+  },
+  "sv": {
+    "_catatan": "SHORT VIDEO. output_id = ID file Google Sheet KOSONG khusus hasil script SV (bikin baru, share ke email service account sebagai Editor).",
+    "output_id": "ISI_ID_FILE_OUTPUT_SV",
+    "video_mulai": "2026-10-05",
+    "analytics": [
+      {
+        "nama": "OKT",
+        "spreadsheet_id": "1LF61kNiV1PY4bhZ8ZHnpfUlCNrLqUgD_8IRLMGwRvf0",
+        "tab": "Sheet1"
+      },
+      {
+        "nama": "NOV",
+        "spreadsheet_id": "11x4uI0r3PYaVqcnrgIZU93NkKgs6QK9R_V4emU0C-w4",
+        "tab": "Sheet1"
+      },
+      {
+        "nama": "DES",
+        "spreadsheet_id": "1KqdLyWfobnhekOU7U2yBi8nciLkXmm4RGx_SawvbJMY",
+        "tab": "Sheet1"
+      }
+    ],
+    "form_video": {
+      "spreadsheet_id": "1uad80WNpzu9ZHge3__DP9-HHRO8iOWB-oZ8-6fqhhO0",
+      "tab": "VIDEO_IDS"
+    },
+    "tabs": [
+      {
+        "nama": "VASELINE TOP CREATOR",
+        "rbp_tabs": [
+          "VASELINE TOP CREATOR"
+        ],
+        "brand_regex": "^vaseline$",
+        "tier": "topmid"
+      },
+      {
+        "nama": "VASELINE MID CREATOR",
+        "rbp_tabs": [
+          "VASELINE MID"
+        ],
+        "brand_regex": "^vaseline$",
+        "tier": "MID"
+      },
+      {
+        "nama": "VASELINE NEW CREATOR",
+        "rbp_tabs": [
+          "VASELINE NEW CREATOR"
+        ],
+        "brand_regex": "^vaseline$",
+        "tier": "MASS"
+      },
+      {
+        "nama": "VASELINE MEGAMCN",
+        "rbp_tabs": [
+          "VASELINE MEGAMCN"
+        ],
+        "brand_regex": "^vaseline$",
+        "tier": "MEGAMCN"
+      },
+      {
+        "nama": "UHBS TOP CREATOR",
+        "rbp_tabs": [
+          "UHBS TOP CREATOR"
+        ],
+        "brand_regex": "^(dove|sunsilk|clear|tresemme)$",
+        "tier": "topmid"
+      },
+      {
+        "nama": "UHBS NEW CREATOR",
+        "rbp_tabs": [
+          "UHBS NEW CREATOR"
+        ],
+        "brand_regex": "^(dove|sunsilk|clear|tresemme)$",
+        "tier": "MASS"
+      },
+      {
+        "nama": "UHBS MEGAMCN",
+        "rbp_tabs": [
+          "UHBS MEGAMCN"
+        ],
+        "brand_regex": "^(dove|sunsilk|clear|tresemme)$",
+        "tier": "MEGAMCN"
+      },
+      {
+        "nama": "PONDS TOP CREATOR",
+        "rbp_tabs": [
+          "PONDS TOP CREATOR"
+        ],
+        "brand_regex": "^ponds$",
+        "tier": "topmid"
+      },
+      {
+        "nama": "PONDS MID CREATOR",
+        "rbp_tabs": [
+          "PONDS MID CREATOR"
+        ],
+        "brand_regex": "^ponds$",
+        "tier": "MID"
+      },
+      {
+        "nama": "PONDS NEW CREATOR",
+        "rbp_tabs": [
+          "PONDS NEW CREATOR"
+        ],
+        "brand_regex": "^ponds$",
+        "tier": "MASS"
+      },
+      {
+        "nama": "PONDS MEGAMCN",
+        "rbp_tabs": [
+          "PONDS MEGAMCN"
+        ],
+        "brand_regex": "^ponds$",
+        "tier": "MEGAMCN"
+      },
+      {
+        "nama": "GAL TOP CREATOR",
+        "rbp_tabs": [
+          "GAL TOP CREATOR"
+        ],
+        "brand_regex": "^gal$",
+        "tier": "topmid"
+      },
+      {
+        "nama": "GAL MID CREATOR",
+        "rbp_tabs": [
+          "GAL MID CREATOR"
+        ],
+        "brand_regex": "^gal$",
+        "tier": "MID"
+      },
+      {
+        "nama": "GAL NEW CREATOR",
+        "rbp_tabs": [
+          "GAL NEW CREATOR"
+        ],
+        "brand_regex": "^gal$",
+        "tier": "MASS"
+      },
+      {
+        "nama": "GAL MEGAMCN",
+        "rbp_tabs": [
+          "GAL MEGAMCN"
+        ],
+        "brand_regex": "^gal$",
+        "tier": "MEGAMCN"
+      }
+    ]
+  },
+  "ls": {
+    "_catatan": "LIVESTREAM. output_id = ID file Google Sheet KOSONG khusus hasil script LS (OPSIONAL. Boleh dibiarkan ISI_... kalau cukup ditulis ke file activation saja).",
+    "output_id": "ISI_ID_FILE_OUTPUT_LS",
+    "output_tambahan": [
+      {
+        "_catatan": "File ACTIVATION (2026 ULI Borealis BW Tiktok X WEI Activation). Script cuma bikin/menimpa tab bernama '<nama tab> CONTENT SAMPLING' + 'RINGKASAN LS'. Tab lain tidak disentuh.",
+        "spreadsheet_id": "1UYOjJGkU6T5_wEh4A7q55gjpGKiN9Zl5X8JvhURRaRE",
+        "akhiran": " CONTENT SAMPLING",
+        "nama_ringkasan": "RINGKASAN LS"
+      }
+    ],
+    "raw_live": [
+      {
+        "_nama": "RAW DATA ANALYTICS LS (Okt-Nov)",
+        "spreadsheet_id": "1eZ_mNQtoqVvfdsJaFjAkQgRGjYJuMsr9YZzI7KObB0c",
+        "tab": "Sheet1"
+      },
+      {
+        "_nama": "Seeding sample LS Dec",
+        "spreadsheet_id": "101yodH_ownSxJ05PubLyva5QXDO2i2E3oMCeyw489PE",
+        "tab": "Sheet1"
+      }
+    ],
+    "username_file": "1c6NvKmX5Mia2jih7XsYX9Y8OGYt8KG3ce4PkYiTK63A",
+    "tabs": [
+      {
+        "nama": "VASELINE TOP LS",
+        "rbp_tabs": [
+          "VASELINE TOP CREATOR",
+          "VASELINE MID"
+        ],
+        "tier": "topmid",
+        "list": {
+          "tab": "VASELINE TOP",
+          "mode": "semua_sel"
+        }
+      },
+      {
+        "nama": "PONDS TOP LS",
+        "rbp_tabs": [
+          "PONDS TOP CREATOR",
+          "PONDS MID CREATOR"
+        ],
+        "tier": "topmid",
+        "list": {
+          "tab": "PONDS TOP",
+          "mode": "semua_sel"
+        }
+      },
+      {
+        "nama": "GAL TOP LS",
+        "rbp_tabs": [
+          "GAL TOP CREATOR",
+          "GAL MID CREATOR"
+        ],
+        "tier": "topmid",
+        "list": {
+          "tab": "GAL TOP",
+          "mode": "semua_sel"
+        }
+      },
+      {
+        "nama": "PONDS NEW LS",
+        "rbp_tabs": [
+          "PONDS NEW CREATOR"
+        ],
+        "tier": "MASS",
+        "list": {
+          "tab": "Ponds New Creator",
+          "mode": "semua_sel"
+        }
+      },
+      {
+        "nama": "VASELINE MEGAMCN LS",
+        "rbp_tabs": [
+          "VASELINE MEGAMCN"
+        ],
+        "tier": "MEGAMCN",
+        "list": {
+          "tab": "MEGAMCN",
+          "mode": "kolom",
+          "baris_header": 3,
+          "kolom": [
+            "VASELINE"
+          ]
+        }
+      },
+      {
+        "nama": "PONDS MEGAMCN LS",
+        "rbp_tabs": [
+          "PONDS MEGAMCN"
+        ],
+        "tier": "MEGAMCN",
+        "list": {
+          "tab": "MEGAMCN",
+          "mode": "kolom",
+          "baris_header": 3,
+          "kolom": [
+            "PONDS"
+          ]
+        }
+      },
+      {
+        "nama": "GAL MEGAMCN LS",
+        "rbp_tabs": [
+          "GAL MEGAMCN"
+        ],
+        "tier": "MEGAMCN",
+        "list": {
+          "tab": "MEGAMCN",
+          "mode": "kolom",
+          "baris_header": 3,
+          "kolom": [
+            "GAL"
+          ]
+        }
+      },
+      {
+        "nama": "UHBS MEGAMCN LS",
+        "rbp_tabs": [
+          "UHBS MEGAMCN"
+        ],
+        "tier": "MEGAMCN",
+        "list": {
+          "tab": "MEGAMCN",
+          "mode": "kolom",
+          "baris_header": 3,
+          "kolom": [
+            "UHBS",
+            "DOVE",
+            "SUNSILK",
+            "TRESEMME"
+          ]
+        }
+      }
+    ]
+  }
+}
