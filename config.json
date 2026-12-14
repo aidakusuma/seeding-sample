@@ -308,6 +308,22 @@
           ]
         }
       }
-    ]
+    ],
+    "ls_untuk_sv": {
+      "_catatan": "Kolom LS di tab SV activation. Hanya creator yang ada di file username LS (semua tab) + username_tambahan yang dihitung. Data di tab bantu LS_UNTUK_SV.",
+      "tab": "LS_UNTUK_SV",
+      "username_tambahan": [
+        {
+          "_nama": "EXCLUSIVE LIVE PONDS SPARK CIRCLE (Responses)",
+          "spreadsheet_id": "1NIRSBepyezLF5y84de9CO1A1jj4EOb1hh1Mx7W6YR9M",
+          "tab": "Form Responses 1",
+          "kolom": [
+            "E",
+            "D"
+          ],
+          "baris_mulai": 2
+        }
+      ]
+    }
   }
 }

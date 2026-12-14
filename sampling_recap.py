@@ -508,6 +508,7 @@ def hitung_ls(samples, lives, B):
         a = s["arrived"].isoformat() if s["arrived"] else None
         ok = d[d["live_date"] >= a] if (d is not None and a) else None
         r["sku_live"] = "\n".join(sorted({n for v in ok["sku"] for n in v.split("||") if n})) if ok is not None and len(ok) else ""
+        r["ls_id"] = ", ".join(sorted(set(ok["live_id"]))) if ok is not None and len(ok) else ""
         r["tanggal_live"] = ", ".join(sorted(set(ok["live_date"]))) if ok is not None and len(ok) else ""
         for nama, lo, hi in (("okt", okt, nov), ("nov", nov, des), ("des", des, jan)):
             if ok is None:
@@ -678,6 +679,25 @@ def jalankan(mode, cfg, g, lokal):
         if len(s):
             semua_user |= set(s["username"])
 
+    # --- LS untuk tab SV: hitung live juga untuk semua sample SV
+    lsv = cfg["ls"].get("ls_untuk_sv") if mode == "ls" else None
+    sv_samples = None
+    if lsv:
+        bag = []
+        for t in cfg["sv"]["tabs"]:
+            x = load_samples(g, cfg, t["rbp_tabs"], cache)
+            if len(x):
+                bag.append(x)
+        if bag:
+            sv_samples = pd.concat(bag, ignore_index=True)
+            boleh = daftar_user_ls(g, cfg, lsv, cache)
+            if boleh:
+                n0 = len(sv_samples)
+                sv_samples = sv_samples[sv_samples["username"].isin(boleh)]
+                log.info(f"[LS untuk SV] filter username LS: {len(boleh):,} username -> {len(sv_samples):,} dari {n0:,} baris sample SV")
+            semua_user |= set(sv_samples["username"])
+            log.info(f"[LS untuk SV] {len(sv_samples):,} baris sample SV ikut dihitung live-nya")
+
     # --- data performa
     if mode == "sv":
         log.info("Baca video analytics (OKT/NOV/DES) ...")
@@ -728,7 +748,65 @@ def jalankan(mode, cfg, g, lokal):
         pd.DataFrame(rows).to_csv(os.path.join(HERE, "hasil", f"{mode}_RINGKASAN.csv"), index=False, header=False)
     else:
         tulis_semua(g, sec, "RINGKASAN", rows, ringkasan=True)
+
+    if lsv and sv_samples is not None:
+        rows = susun_ls_untuk_sv(sv_samples, lives, B)
+        if lokal:
+            pd.DataFrame(rows).to_csv(os.path.join(HERE, "hasil", "LS_UNTUK_SV.csv"), index=False, header=False)
+        else:
+            for o in sec.get("output_tambahan", []):
+                g.write_tab(o["spreadsheet_id"], lsv.get("tab", "LS_UNTUK_SV"), rows,
+                            tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
+        log.info(f"[LS untuk SV] {len(rows) - 2:,} kunci username|PC ditulis")
     log.info(f"[{mode.upper()}] SELESAI")
+
+
+def daftar_user_ls(g, cfg, lsv, cache):
+    """Username yang boleh dihitung LS-nya di tab SV: semua list di file username LS + sumber tambahan (misal form Ponds)."""
+    boleh = set()
+    for t in cfg["ls"]["tabs"]:
+        try:
+            boleh |= set(load_ls_list(g, cfg, t["list"], cache))
+        except Exception as e:
+            log.error(f"  gagal baca list {t['list'].get('tab')}: {e}")
+    for src in lsv.get("username_tambahan", []):
+        try:
+            df = g.read_tab(src["spreadsheet_id"], src["tab"])
+            mulai = src.get("baris_mulai", 2) - 1
+            for huruf in src["kolom"]:
+                j = col_idx(huruf)
+                if df is not None and j < df.shape[1]:
+                    boleh |= {norm_user(v) for v in df.iloc[mulai:, j]}
+            log.info(f"  + username dari {src.get('_nama', src['tab'])}")
+        except Exception as e:
+            log.error(f"  gagal baca username tambahan {src.get('_nama')}: {e}")
+    boleh.discard("")
+    return boleh
+
+
+def susun_ls_untuk_sv(sv_samples, lives, B):
+    """Tab bantu: 1 baris per username|PC sample SV -> #LS per bulan, GMV live, LS ID, tanggal live (setelah produk sampai).
+    Dipakai rumus VLOOKUP di kolom paling kanan tab-tab SV di activation."""
+    x = sv_samples.copy()
+    x["pc"] = x["pc"].astype(str).str.strip()
+    x = x[(x["username"] != "") & (x["pc"] != "")]
+    x["_arr"] = x["arrived"].map(lambda d: d.isoformat() if d else "9999")
+    x = x.sort_values("_arr").drop_duplicates(["username", "pc"]).drop(columns="_arr")  # pakai tanggal sampai paling awal
+    df = hitung_ls(x.reset_index(drop=True), lives, B)
+
+    def teks(v, maks=45000):
+        v = str(v or "")
+        if len(v) > maks:
+            v = v[:maks].rsplit(", ", 1)[0] + ", ..."
+        return ("'" + v) if v else ""
+
+    rows = [["LS_UNTUK_SV — LIVESTREAM SAMPLING (tab bantu buatan script, jangan diedit/dihapus)"],
+            ["KEY (username|PC)", "#LS SETELAH SAMPAI (OKT)", "#LS SETELAH SAMPAI (NOV)", "#LS SETELAH SAMPAI (DES)",
+             "GMV LIVE SETELAH SAMPAI", "LS ID", "TANGGAL LIVE"]]
+    for _, r in df.iterrows():
+        rows.append([f"{r['username']}|{r['pc']}", int(r["ls_okt"]), int(r["ls_nov"]), int(r["ls_des"]),
+                     fmt(float(r["gmv_okt"] + r["gmv_nov"] + r["gmv_des"])), teks(r["ls_id"]), teks(r["tanggal_live"])])
+    return rows
 
 
 def tulis_semua(g, sec, nama, rows, ringkasan=False):

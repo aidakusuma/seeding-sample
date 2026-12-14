@@ -215,6 +215,7 @@ Script dijalankan di server GitHub tiap 2 jam. Laptop boleh mati.
 **Livestream**
 - Sumber: RAW DATA ANALYTICS LS (Sheet1).
 - Live dihitung kalau **tanggal live ≥ tanggal produk sampai** dan produk sample itu ada di live tersebut.
+- **LS di tab SV (activation):** tiap tab `... CREATOR / MEGAMCN CONTENT SAMPLING` punya 6 kolom biru di paling kanan: #LS (Okt/Nov/Des), GMV live, LS ID, tanggal live — untuk sample SV yang sama (username + PC, setelah produk sampai). Datanya dari tab bantu `LS_UNTUK_SV` yang diisi script. Jangan hapus tab itu.
 - Kolom **SKU LIVE YANG KE-MAPPING** = nama produk di data live yang dihitung sebagai produk sample itu (cocok parent + ukuran). Buat ngecek mapping-nya bener.
 - Kolom **TANGGAL LIVE** = daftar tanggal live (setelah produk sampai) untuk produk itu.
 - #LS = jumlah sesi live **unik** per produk sample. 1 live yang nampilin 2 produk sample terhitung di 2 baris sample (sama seperti video yang dihitung per sample). GMV = GMV produk itu saja, jadi nggak dobel.
