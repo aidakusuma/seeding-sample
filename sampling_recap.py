@@ -780,7 +780,7 @@ def daftar_user_ls(g, cfg, lsv, cache):
             log.info(f"  + username dari {src.get('_nama', src['tab'])}")
         except Exception as e:
             log.error(f"  gagal baca username tambahan {src.get('_nama')}: {e}")
-    boleh.discard("")
+    boleh = {u for u in boleh if re.search(r"[a-z]", u)}  # buang angka/teks non-username (GMV, tier, dll)
     return boleh
 
 
