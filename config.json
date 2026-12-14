@@ -18,16 +18,8 @@
     "jan_mulai": "2027-01-01"
   },
   "sv": {
-    "_catatan": "SHORT VIDEO. output_id = ID file Google Sheet KOSONG khusus hasil script SV (bikin baru, share ke email service account sebagai Editor).",
+    "_catatan": "SHORT VIDEO: DIMATIKAN (SV di activation pakai rumus lama). Untuk nyalain lagi, isi output_id dengan ID file Google Sheet kosong khusus hasil SV.",
     "output_id": "ISI_ID_FILE_OUTPUT_SV",
-    "output_tambahan": [
-      {
-        "_catatan": "Hasil SV ditulis ke file ACTIVATION yang sama dengan LS. Script cuma bikin/menimpa tab '<nama tab> CONTENT SAMPLING' + 'RINGKASAN SV'. Tab lain tidak disentuh.",
-        "spreadsheet_id": "1UYOjJGkU6T5_wEh4A7q55gjpGKiN9Zl5X8JvhURRaRE",
-        "akhiran": " CONTENT SAMPLING",
-        "nama_ringkasan": "RINGKASAN SV"
-      }
-    ],
     "video_mulai": "2026-10-05",
     "analytics": [
       {
