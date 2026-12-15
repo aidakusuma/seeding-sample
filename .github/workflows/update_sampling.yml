@@ -2,8 +2,8 @@ name: Update Sampling Recap
 
 on:
   schedule:
-    # Jam UTC. "0 */2 * * *" = tiap 2 jam (07:00, 09:00, 11:00 ... WIB)
-    - cron: "0 */2 * * *"
+    # Jam UTC. "17 */2 * * *" = tiap 2 jam di menit 17 (07:17, 09:17, 11:17 ... WIB). Menit :00 sering dilewati GitHub.
+    - cron: "17 */2 * * *"
   workflow_dispatch:        # tombol "Run workflow" untuk jalanin manual
     inputs:
       mode:
