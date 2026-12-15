@@ -11,11 +11,12 @@
     "tab": "TOP MID"
   },
   "bulan": {
-    "_catatan": "Batas bulan untuk kolom OKT / NOV / DES. Tanggal format yyyy-mm-dd.",
+    "_catatan": "Batas bulan untuk kolom OKT / NOV / DES (yyyy-mm-dd). des_cutoff_sampai: sample request Desember yang tanggal sampainya kosong / lewat tanggal ini dihitung dari tanggal request.",
     "okt_mulai": "2026-10-01",
     "nov_mulai": "2026-11-01",
     "des_mulai": "2026-12-01",
-    "jan_mulai": "2027-01-01"
+    "jan_mulai": "2027-01-01",
+    "des_cutoff_sampai": "2026-12-12"
   },
   "sv": {
     "_catatan": "SHORT VIDEO: DIMATIKAN (SV di activation pakai rumus lama). Untuk nyalain lagi, isi output_id dengan ID file Google Sheet kosong khusus hasil SV.",
@@ -315,7 +316,8 @@
           ],
           "baris_mulai": 2
         }
-      ]
+      ],
+      "tab_week": "RECAP_LS_WEEK"
     }
   }
 }

@@ -498,6 +498,17 @@ def load_ls_list(g, cfg, lst, cache):
     return {norm_user(v) for v in vals if norm_user(v)}
 
 
+def mulai_hitung(req, arr, B):
+    """Tanggal mulai hitung konten/live untuk 1 sample (sama dengan aturan di tracker):
+    - biasanya = tanggal produk sampai (RBP kolom T)
+    - KHUSUS sample yang di-request Desember: kalau tanggal sampai masih kosong / lewat cutoff (des_cutoff_sampai),
+      pakai tanggal request supaya konten yang sudah ada sampai cutoff tetap kehitung."""
+    cut = B.get("des_cutoff_sampai")
+    if req and cut and req.isoformat() >= B["des_mulai"] and (not arr or arr.isoformat() > cut):
+        return req
+    return arr
+
+
 def hitung_ls(samples, lives, B):
     okt, nov, des, jan = B["okt_mulai"], B["nov_mulai"], B["des_mulai"], B["jan_mulai"]
     grp = {k: d for k, d in lives.groupby(["creator", "pc"])} if len(lives) else {}
@@ -505,7 +516,8 @@ def hitung_ls(samples, lives, B):
     for _, s in samples.iterrows():
         d = grp.get((s["username"], s["pc"]))
         r = {}
-        a = s["arrived"].isoformat() if s["arrived"] else None
+        m0 = mulai_hitung(s["request_date"], s["arrived"], B)
+        a = m0.isoformat() if m0 else None
         ok = d[d["live_date"] >= a] if (d is not None and a) else None
         r["sku_live"] = "\n".join(sorted({n for v in ok["sku"] for n in v.split("||") if n})) if ok is not None and len(ok) else ""
         r["ls_id"] = ", ".join(sorted(set(ok["live_id"]))) if ok is not None and len(ok) else ""
@@ -684,16 +696,19 @@ def jalankan(mode, cfg, g, lokal):
     sv_samples = None
     if lsv:
         bag = []
+        sv_per_tab = []
         for t in cfg["sv"]["tabs"]:
             x = load_samples(g, cfg, t["rbp_tabs"], cache)
             if len(x):
                 bag.append(x)
+            sv_per_tab.append((t["nama"], x))
         if bag:
             sv_samples = pd.concat(bag, ignore_index=True)
             boleh = daftar_user_ls(g, cfg, lsv, cache)
             if boleh:
                 n0 = len(sv_samples)
                 sv_samples = sv_samples[sv_samples["username"].isin(boleh)]
+                sv_per_tab = [(n, x[x["username"].isin(boleh)] if len(x) else x) for n, x in sv_per_tab]
                 log.info(f"[LS untuk SV] filter username LS: {len(boleh):,} username -> {len(sv_samples):,} dari {n0:,} baris sample SV")
             semua_user |= set(sv_samples["username"])
             log.info(f"[LS untuk SV] {len(sv_samples):,} baris sample SV ikut dihitung live-nya")
@@ -758,6 +773,15 @@ def jalankan(mode, cfg, g, lokal):
                 g.write_tab(o["spreadsheet_id"], lsv.get("tab", "LS_UNTUK_SV"), rows,
                             tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
         log.info(f"[LS untuk SV] {len(rows) - 2:,} kunci username|PC ditulis")
+        if lsv.get("tab_week"):
+            rows = susun_ls_week(sv_per_tab, sv_samples, lives, B)
+            if lokal:
+                pd.DataFrame(rows).to_csv(os.path.join(HERE, "hasil", "RECAP_LS_WEEK.csv"), index=False, header=False)
+            else:
+                for o in sec.get("output_tambahan", []):
+                    g.write_tab(o["spreadsheet_id"], lsv["tab_week"], rows,
+                                tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
+            log.info("[LS per week] RECAP_LS_WEEK ditulis")
     log.info(f"[{mode.upper()}] SELESAI")
 
 
@@ -790,8 +814,8 @@ def susun_ls_untuk_sv(sv_samples, lives, B):
     x = sv_samples.copy()
     x["pc"] = x["pc"].astype(str).str.strip()
     x = x[(x["username"] != "") & (x["pc"] != "")]
-    x["_arr"] = x["arrived"].map(lambda d: d.isoformat() if d else "9999")
-    x = x.sort_values("_arr").drop_duplicates(["username", "pc"]).drop(columns="_arr")  # pakai tanggal sampai paling awal
+    x["_arr"] = [(m.isoformat() if m else "9999") for m in (mulai_hitung(r, a, B) for r, a in zip(x["request_date"], x["arrived"]))]
+    x = x.sort_values("_arr").drop_duplicates(["username", "pc"]).drop(columns="_arr")  # pakai tanggal mulai paling awal
     df = hitung_ls(x.reset_index(drop=True), lives, B)
 
     def teks(v, maks=45000):
@@ -806,6 +830,75 @@ def susun_ls_untuk_sv(sv_samples, lives, B):
     for _, r in df.iterrows():
         rows.append([f"{r['username']}|{r['pc']}", int(r["ls_okt"]), int(r["ls_nov"]), int(r["ls_des"]),
                      fmt(float(r["gmv_okt"] + r["gmv_nov"] + r["gmv_des"])), teks(r["ls_id"]), teks(r["tanggal_live"])])
+    return rows
+
+
+URUTAN_WEEK = ["VASELINE TOP CREATOR", "VASELINE MID CREATOR", "VASELINE NEW CREATOR", "VASELINE MEGAMCN",
+               "PONDS TOP CREATOR", "PONDS MID CREATOR", "PONDS NEW CREATOR", "PONDS MEGAMCN",
+               "GAL TOP CREATOR", "GAL MID CREATOR", "GAL NEW CREATOR", "GAL MEGAMCN",
+               "UHBS TOP CREATOR", "UHBS NEW CREATOR", "UHBS MEGAMCN"]
+NAMA_BLN = {10: "Oct", 11: "Nov", 12: "Dec"}
+
+
+def susun_ls_week(sv_per_tab, sv_samples, lives, B):
+    """Tab bantu RECAP_LS_WEEK: sesi LS & unique creator live per week, per tab SV, per bulan request.
+    Layout sama persis dengan tabel video di 'RECAP WEEK & TIER' (blok mulai baris 2, 21, 40).
+    Aturan = kolom LS di tab SV: 1 sesi = 1 live ID per username|PC, dihitung sejak tanggal mulai (produk sampai /
+    aturan Desember), bulan request Okt -> live Okt-Des, Nov -> Nov-Des, Des -> Des."""
+    x = sv_samples.copy()
+    x["pc"] = x["pc"].astype(str).str.strip()
+    x["_m"] = [mulai_hitung(r, a, B) for r, a in zip(x["request_date"], x["arrived"])]
+    x = x[x["_m"].notna() & (x["pc"] != "")]
+    start = x.groupby(["username", "pc"])["_m"].min().to_dict()
+    grp = {k: d for k, d in lives.groupby(["creator", "pc"])} if len(lives) else {}
+
+    def wk(s):
+        y, m, d = int(s[:4]), int(s[5:7]), int(s[8:10])
+        return f"{NAMA_BLN.get(m, m)} W{min((d - 1) // 7 + 1, 5)}"
+
+    per_tab = dict(sv_per_tab)
+    lebar = 35
+    rows = [[f"RECAP_LS_WEEK — LIVESTREAM SAMPLING per week (tab bantu buatan script, jangan diedit/dihapus)",
+             "", "", f"Update: {dt.datetime.now():%d %b %Y %H:%M}"]]
+    for judul, bln, mulai in (("OKTOBER", 10, B["okt_mulai"]), ("NOVEMBER", 11, B["nov_mulai"]),
+                              ("DESEMBER", 12, B["des_mulai"])):
+        weeks = [f"{NAMA_BLN[m]} W{w}" for m in range(bln, 13) for w in range(1, 6)]
+        head_a = [f"JUMLAH SESI LS PER WEEK — produk di-request {judul}"] + [""] * 17
+        rows.append((head_a + [f"UNIQUE CREATOR LIVE PER WEEK — produk di-request {judul}"])[:lebar])
+        rows.append((["Tab"] + weeks + ["Total"] + [""] * (17 - len(weeks) - 1) + ["Tab"] + weeks + ["Unique total"])[:lebar])
+        tot_s = {w: 0 for w in weeks}
+        tot_c = {w: set() for w in weeks}
+        tot_all = set()
+        for nama in URUTAN_WEEK:
+            df = per_tab.get(nama)
+            sesi = {w: 0 for w in weeks}
+            cr = {w: set() for w in weeks}
+            semua = set()
+            if df is not None and len(df):
+                b = df[df["request_date"].map(lambda d: d is not None and d.month == bln and d.year == 2026)]
+                for u, pc in zip(b["username"], b["pc"].astype(str).str.strip()):
+                    st = start.get((u, pc))
+                    d = grp.get((u, pc))
+                    if st is None or d is None:
+                        continue
+                    ok = d[(d["live_date"] >= st.isoformat()) & (d["live_date"] >= mulai) & (d["live_date"] < B["jan_mulai"])]
+                    for ld in ok["live_date"]:
+                        w = wk(ld)
+                        if w in sesi:
+                            sesi[w] += 1
+                            cr[w].add(u)
+                            semua.add(u)
+            for w in weeks:
+                tot_s[w] += sesi[w]
+                tot_c[w] |= cr[w]
+            tot_all |= semua
+            kiri = [nama] + [sesi[w] for w in weeks] + [sum(sesi.values())]
+            kanan = [nama] + [len(cr[w]) for w in weeks] + [len(semua)]
+            rows.append(kiri + [""] * (18 - len(kiri)) + kanan)
+        kiri = ["TOTAL"] + [tot_s[w] for w in weeks] + [sum(tot_s.values())]
+        kanan = ["TOTAL (unique lintas tab & brand)"] + [len(tot_c[w]) for w in weeks] + [len(tot_all)]
+        rows.append(kiri + [""] * (18 - len(kiri)) + kanan)
+        rows.append([])
     return rows
 
 
