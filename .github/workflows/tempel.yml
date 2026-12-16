@@ -1,0 +1,21 @@
+name: Tempel data Vaseline (manual)
+on:
+  workflow_dispatch:
+jobs:
+  tempel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install gspread google-auth
+      - env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+        run: python freeze/tempel_vaseline.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-importrange
+          path: freeze/backup_importrange_vaseline.json
