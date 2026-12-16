@@ -1,0 +1,22 @@
+name: Unique creator ALL (manual)
+on:
+  workflow_dispatch:
+jobs:
+  allunq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+        run: python sampling_recap.py --mode allunq
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-allunq
+          path: log_sampling.txt

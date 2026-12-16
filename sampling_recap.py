@@ -838,6 +838,10 @@ URUTAN_WEEK = ["VASELINE TOP CREATOR", "VASELINE MID CREATOR", "VASELINE NEW CRE
                "GAL TOP CREATOR", "GAL MID CREATOR", "GAL NEW CREATOR", "GAL MEGAMCN",
                "UHBS TOP CREATOR", "UHBS NEW CREATOR", "UHBS MEGAMCN"]
 NAMA_BLN = {10: "Oct", 11: "Nov", 12: "Dec"}
+LS_KEYS = set()
+TRACKERS = ["1sM3dRB-B2XMH2jk-unyS20miaIBA0HQpBnif46ugOWc", "16plUFwC0dnZBXS8VybkoDRZKIX8xWeUjHVSfsleUe2o",
+            "1WNow7vFsqI7BxfFMDA0TRnb94a07fQIIfcAAcbe2rdE", "1DOqr7RPZt2-Y35JdSIcbh6OqshVw7c4GDwVVfnHYavs"]
+ACT_ID = "1UYOjJGkU6T5_wEh4A7q55gjpGKiN9Zl5X8JvhURRaRE"
 
 
 def susun_ls_week(sv_per_tab, sv_samples, lives, B):
@@ -887,6 +891,7 @@ def susun_ls_week(sv_per_tab, sv_samples, lives, B):
                         if w in sesi:
                             sesi[w] += 1
                             cr[w].add(u)
+                            LS_KEYS.add(f"{nama}#{bln}|{int(ld[5:7])}W{min((int(ld[8:10]) - 1) // 7 + 1, 5)}#{str(u).strip().lower()}")
                             semua.add(u)
             for w in weeks:
                 tot_s[w] += sesi[w]
@@ -900,6 +905,68 @@ def susun_ls_week(sv_per_tab, sv_samples, lives, B):
         rows.append(kiri + [""] * (18 - len(kiri)) + kanan)
         rows.append([])
     return rows
+
+
+def jalankan_allunq(cfg, g):
+    """Unique creator ALL (video SV + live LS) per week: gabungan kunci WK_UNQ tracker (SV) + kunci live (LS).
+    Cuma nulis 1 tab bantu RECAP_ALL_UNQ di file activation, tab lain nggak disentuh."""
+    B = cfg["bulan"]; cache = {}
+    lsv = cfg["ls"]["ls_untuk_sv"]
+    sv_per_tab = []; bag = []
+    for t in cfg["sv"]["tabs"]:
+        x = load_samples(g, cfg, t["rbp_tabs"], cache)
+        if len(x): bag.append(x)
+        sv_per_tab.append((t["nama"], x))
+    sv_samples = pd.concat(bag, ignore_index=True)
+    boleh = daftar_user_ls(g, cfg, lsv, cache)
+    sv_samples = sv_samples[sv_samples["username"].isin(boleh)]
+    sv_per_tab = [(n, x[x["username"].isin(boleh)] if len(x) else x) for n, x in sv_per_tab]
+    matcher = SkuMatcher(g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"]))
+    lives = load_lives(g, cfg, matcher, set(sv_samples["username"]))
+    LS_KEYS.clear()
+    susun_ls_week(sv_per_tab, sv_samples, lives, B)
+    sv_keys = set()
+    for tid in TRACKERS:
+        for i in range(6):
+            try:
+                v = g.gc.open_by_key(tid).worksheet("WK_UNQ").col_values(1)[1:]; break
+            except Exception as e:
+                log.info(f"retry WK_UNQ {tid[:6]} {e}"); time.sleep(20 * (i + 1))
+        else:
+            raise RuntimeError("WK_UNQ gagal dibaca " + tid)
+        for k in v:
+            p3 = str(k).split("#")
+            if len(p3) == 3 and p3[2].strip():
+                sv_keys.add(f"{p3[0].strip()}#{p3[1].strip()}#{p3[2].strip().lower()}")
+    log.info(f"[ALL UNQ] kunci SV {len(sv_keys):,}, kunci LS {len(LS_KEYS):,}")
+    def blok(keys, judul_cek):
+        rows = []
+        for judul, bln in (("OKTOBER", 10), ("NOVEMBER", 11), ("DESEMBER", 12)):
+            wcode = [(f"{m}W{w}", f"{NAMA_BLN[m]} W{w}") for m in range(bln, 13) for w in range(1, 6)]
+            rows.append([f"UNIQUE CREATOR ALL (VIDEO + LIVE) PER WEEK — produk di-request {judul}"])
+            rows.append(["Tab"] + [b for _, b in wcode] + ["Unique total"])
+            tot = {c: set() for c, _ in wcode}; tot_all = set()
+            for nama in URUTAN_WEEK:
+                per = {c: set() for c, _ in wcode}
+                for k in keys:
+                    tb, code, u = k.split("#")
+                    if tb != nama: continue
+                    coh, wk = code.split("|")
+                    if coh == str(bln) and wk in per: per[wk].add(u)
+                semua = set().union(*per.values())
+                for c in per: tot[c] |= per[c]
+                tot_all |= semua
+                rows.append([nama] + [len(per[c]) for c, _ in wcode] + [len(semua)])
+                if judul_cek: log.info(f"[cek {judul_cek}] {judul} {nama} total {len(semua)}")
+            rows.append(["TOTAL (unique lintas tab & brand)"] + [len(tot[c]) for c, _ in wcode] + [len(tot_all)])
+            rows.append([])
+        return rows
+    blok(sv_keys, "SV saja")
+    rows = [["RECAP_ALL_UNQ — tab bantu buatan script (LIVESTREAM SAMPLING + video), jangan diedit", f"Update: {dt.datetime.now():%d %b %Y %H:%M}"]]
+    rows += blok(sv_keys | LS_KEYS, None)
+    g.write_tab(ACT_ID, "RECAP_ALL_UNQ", rows, tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
+    for r in rows: log.info("[ALL UNQ] " + " | ".join(str(x) for x in r))
+    log.info("[ALL UNQ] SELESAI")
 
 
 def tulis_semua(g, sec, nama, rows, ringkasan=False):
@@ -922,7 +989,7 @@ def tulis_semua(g, sec, nama, rows, ringkasan=False):
 
 def main():
     ap = argparse.ArgumentParser(description="Recap sampling SV & LS")
-    ap.add_argument("--mode", choices=["sv", "ls", "semua"], default="semua")
+    ap.add_argument("--mode", choices=["sv", "ls", "semua", "allunq"], default="semua")
     ap.add_argument("--lokal", action="store_true", help="tulis hasil ke folder ./hasil (CSV), bukan ke Google Sheet")
     ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
     a = ap.parse_args()
@@ -931,6 +998,9 @@ def main():
         cfg = json.load(f)
     g = Google(cfg["service_account_file"])
     log.info(f"Login sebagai {g.email}")
+    if a.mode == "allunq":
+        jalankan_allunq(cfg, g)
+        return
     modes = ["sv", "ls"] if a.mode == "semua" else [a.mode]
     for m in modes:
         punya_output = (not str(cfg[m].get("output_id", "ISI_")).startswith("ISI_")) or cfg[m].get("output_tambahan")
