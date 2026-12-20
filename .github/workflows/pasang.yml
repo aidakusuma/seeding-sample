@@ -1,0 +1,33 @@
+name: Pasang tombol (sekali jalan) / darurat
+on:
+  workflow_dispatch:
+    inputs:
+      langkah:
+        description: "salin = tombol_update saja | pulihkan = balikin rumus | kembalikan = darurat balik ke angka dikunci"
+        type: choice
+        options: ["salin", "pulihkan", "kembalikan"]
+jobs:
+  jalan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+        run: |
+          case "${{ github.event.inputs.langkah }}" in
+            salin) python tombol_update.py ;;
+            pulihkan) python pulihkan_rumus.py ;;
+            kembalikan) python kembalikan_nilai.py ;;
+          esac
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-pasang
+          path: log_tombol.txt
+          if-no-files-found: ignore

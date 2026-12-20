@@ -1,0 +1,560 @@
+{
+ "_catatan": "Peta tab tracker -> tab activation buat tombol_update.py. kolom = [sel anchor di activation, kolom awal tracker, kolom akhir tracker] (data mulai baris 2 di tracker).",
+ "tracker": {
+  "VASELINE": {
+   "id": "1sM3dRB-B2XMH2jk-unyS20miaIBA0HQpBnif46ugOWc",
+   "tabs": [
+    {
+     "tab_tracker": "VASELINE TOP CREATOR",
+     "tab_activation": "VASELINE TOP CREATOR CONTENT SAMPLING",
+     "baris_mulai": 16,
+     "kolom": [
+      [
+       "A16",
+       "A",
+       "H"
+      ],
+      [
+       "L16",
+       "L",
+       "L"
+      ],
+      [
+       "R16",
+       "R",
+       "AB"
+      ],
+      [
+       "AC16",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI16",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK16",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "VASELINE MID CREATOR",
+     "tab_activation": "VASELINE MID CREATOR CONTENT SAMPLING",
+     "baris_mulai": 16,
+     "kolom": [
+      [
+       "A16",
+       "A",
+       "H"
+      ],
+      [
+       "L16",
+       "L",
+       "L"
+      ],
+      [
+       "R16",
+       "R",
+       "AB"
+      ],
+      [
+       "AC16",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI16",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK16",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "VASELINE NEW CREATOR",
+     "tab_activation": "VASELINE NEW CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AJ14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "VASELINE MEGAMCN",
+     "tab_activation": "VASELINE MEGAMCN CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AL14",
+       "BK",
+       "BL"
+      ]
+     ]
+    }
+   ]
+  },
+  "PONDS": {
+   "id": "16plUFwC0dnZBXS8VybkoDRZKIX8xWeUjHVSfsleUe2o",
+   "tabs": [
+    {
+     "tab_tracker": "PONDS TOP CREATOR",
+     "tab_activation": "PONDS TOP CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "PONDS MID CREATOR",
+     "tab_activation": "PONDS MID CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "PONDS NEW CREATOR",
+     "tab_activation": "PONDS NEW CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AJ14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "PONDS MEGAMCN",
+     "tab_activation": "PONDS MEGAMCN CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    }
+   ]
+  },
+  "GAL": {
+   "id": "1WNow7vFsqI7BxfFMDA0TRnb94a07fQIIfcAAcbe2rdE",
+   "tabs": [
+    {
+     "tab_tracker": "GAL TOP CREATOR",
+     "tab_activation": "GAL TOP CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "GAL MID CREATOR",
+     "tab_activation": "GAL MID CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "GAL NEW CREATOR",
+     "tab_activation": "GAL NEW CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AJ14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "GAL MEGAMCN",
+     "tab_activation": "GAL MEGAMCN CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    }
+   ]
+  },
+  "UHBS": {
+   "id": "1DOqr7RPZt2-Y35JdSIcbh6OqshVw7c4GDwVVfnHYavs",
+   "tabs": [
+    {
+     "tab_tracker": "UHBS TOP CREATOR",
+     "tab_activation": "UHBS TOP CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "UHBS NEW CREATOR",
+     "tab_activation": "UHBS NEW CREATOR CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    },
+    {
+     "tab_tracker": "UHBS MEGAMCN",
+     "tab_activation": "UHBS MEGAMCN CONTENT SAMPLING",
+     "baris_mulai": 14,
+     "kolom": [
+      [
+       "A14",
+       "A",
+       "H"
+      ],
+      [
+       "L14",
+       "L",
+       "L"
+      ],
+      [
+       "R14",
+       "R",
+       "AB"
+      ],
+      [
+       "AC14",
+       "BE",
+       "BJ"
+      ],
+      [
+       "AI14",
+       "AC",
+       "AC"
+      ],
+      [
+       "AK14",
+       "BK",
+       "BL"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

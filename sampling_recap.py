@@ -782,6 +782,11 @@ def jalankan(mode, cfg, g, lokal):
                     g.write_tab(o["spreadsheet_id"], lsv["tab_week"], rows,
                                 tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
             log.info("[LS per week] RECAP_LS_WEEK ditulis")
+            if not lokal:
+                try:
+                    tulis_all_unq(g, B)
+                except Exception as e:  # noqa
+                    log.warning(f"[ALL UNQ] gagal ({str(e)[:150]}), angka lama tetap dipakai")
     log.info(f"[{mode.upper()}] SELESAI")
 
 
@@ -907,6 +912,50 @@ def susun_ls_week(sv_per_tab, sv_samples, lives, B):
     return rows
 
 
+def tulis_all_unq(g, B):
+    """Unique creator ALL (video + live) per week -> tab RECAP_ALL_UNQ. Kunci video dari tab TRK_<BRAND>_WKUNQ di
+    activation (salinan WK_UNQ tracker dari tombol_update), kunci live dari LS_KEYS (diisi susun_ls_week)."""
+    sv_keys = set()
+    for b, tid in zip(["VASELINE", "PONDS", "GAL", "UHBS"], TRACKERS):
+        try:
+            v = list(g.read_tab(ACT_ID, f"TRK_{b}_WKUNQ")[0])[1:]
+        except Exception as e:  # tab bantu belum ada -> baca langsung dari tracker
+            log.info(f"[ALL UNQ] TRK_{b}_WKUNQ tidak ada ({str(e)[:60]}), baca WK_UNQ tracker")
+            v = g.gc.open_by_key(tid).worksheet("WK_UNQ").col_values(1)[1:]
+        for k in v:
+            p3 = str(k).split("#")
+            if len(p3) == 3 and p3[2].strip():
+                sv_keys.add(f"{p3[0].strip()}#{p3[1].strip()}#{p3[2].strip().lower()}")
+    log.info(f"[ALL UNQ] kunci video {len(sv_keys):,}, kunci live {len(LS_KEYS):,}")
+    keys = sv_keys | LS_KEYS
+    rows = [["RECAP_ALL_UNQ — tab bantu buatan script (LIVESTREAM SAMPLING + video), jangan diedit",
+             f"Update: {dt.datetime.now():%d %b %Y %H:%M}"]]
+    for judul, bln in (("OKTOBER", 10), ("NOVEMBER", 11), ("DESEMBER", 12)):
+        wcode = [(f"{m}W{w}", f"{NAMA_BLN[m]} W{w}") for m in range(bln, 13) for w in range(1, 6)]
+        rows.append([f"UNIQUE CREATOR ALL (VIDEO + LIVE) PER WEEK — produk di-request {judul}"])
+        rows.append(["Tab"] + [b for _, b in wcode] + ["Unique total"])
+        tot = {c: set() for c, _ in wcode}
+        tot_all = set()
+        for nama in URUTAN_WEEK:
+            per = {c: set() for c, _ in wcode}
+            for k in keys:
+                tb, code, u = k.split("#")
+                if tb != nama:
+                    continue
+                coh, wk = code.split("|")
+                if coh == str(bln) and wk in per:
+                    per[wk].add(u)
+            semua = set().union(*per.values())
+            for c in per:
+                tot[c] |= per[c]
+            tot_all |= semua
+            rows.append([nama] + [len(per[c]) for c, _ in wcode] + [len(semua)])
+        rows.append(["TOTAL (unique lintas tab & brand)"] + [len(tot[c]) for c, _ in wcode] + [len(tot_all)])
+        rows.append([])
+    g.write_tab(ACT_ID, "RECAP_ALL_UNQ", rows, tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
+    log.info("[ALL UNQ] RECAP_ALL_UNQ ditulis")
+
+
 def jalankan_allunq(cfg, g):
     """Unique creator ALL (video SV + live LS) per week: gabungan kunci WK_UNQ tracker (SV) + kunci live (LS).
     Cuma nulis 1 tab bantu RECAP_ALL_UNQ di file activation, tab lain nggak disentuh."""
@@ -925,47 +974,7 @@ def jalankan_allunq(cfg, g):
     lives = load_lives(g, cfg, matcher, set(sv_samples["username"]))
     LS_KEYS.clear()
     susun_ls_week(sv_per_tab, sv_samples, lives, B)
-    sv_keys = set()
-    for tid in TRACKERS:
-        for i in range(6):
-            try:
-                v = g.gc.open_by_key(tid).worksheet("WK_UNQ").col_values(1)[1:]; break
-            except Exception as e:
-                log.info(f"retry WK_UNQ {tid[:6]} {e}"); time.sleep(20 * (i + 1))
-        else:
-            raise RuntimeError("WK_UNQ gagal dibaca " + tid)
-        for k in v:
-            p3 = str(k).split("#")
-            if len(p3) == 3 and p3[2].strip():
-                sv_keys.add(f"{p3[0].strip()}#{p3[1].strip()}#{p3[2].strip().lower()}")
-    log.info(f"[ALL UNQ] kunci SV {len(sv_keys):,}, kunci LS {len(LS_KEYS):,}")
-    def blok(keys, judul_cek):
-        rows = []
-        for judul, bln in (("OKTOBER", 10), ("NOVEMBER", 11), ("DESEMBER", 12)):
-            wcode = [(f"{m}W{w}", f"{NAMA_BLN[m]} W{w}") for m in range(bln, 13) for w in range(1, 6)]
-            rows.append([f"UNIQUE CREATOR ALL (VIDEO + LIVE) PER WEEK — produk di-request {judul}"])
-            rows.append(["Tab"] + [b for _, b in wcode] + ["Unique total"])
-            tot = {c: set() for c, _ in wcode}; tot_all = set()
-            for nama in URUTAN_WEEK:
-                per = {c: set() for c, _ in wcode}
-                for k in keys:
-                    tb, code, u = k.split("#")
-                    if tb != nama: continue
-                    coh, wk = code.split("|")
-                    if coh == str(bln) and wk in per: per[wk].add(u)
-                semua = set().union(*per.values())
-                for c in per: tot[c] |= per[c]
-                tot_all |= semua
-                rows.append([nama] + [len(per[c]) for c, _ in wcode] + [len(semua)])
-                if judul_cek: log.info(f"[cek {judul_cek}] {judul} {nama} total {len(semua)}")
-            rows.append(["TOTAL (unique lintas tab & brand)"] + [len(tot[c]) for c, _ in wcode] + [len(tot_all)])
-            rows.append([])
-        return rows
-    blok(sv_keys, "SV saja")
-    rows = [["RECAP_ALL_UNQ — tab bantu buatan script (LIVESTREAM SAMPLING + video), jangan diedit", f"Update: {dt.datetime.now():%d %b %Y %H:%M}"]]
-    rows += blok(sv_keys | LS_KEYS, None)
-    g.write_tab(ACT_ID, "RECAP_ALL_UNQ", rows, tanda=("SHORT VIDEO SAMPLING", "LIVESTREAM SAMPLING"))
-    for r in rows: log.info("[ALL UNQ] " + " | ".join(str(x) for x in r))
+    tulis_all_unq(g, B)
     log.info("[ALL UNQ] SELESAI")
 
 
