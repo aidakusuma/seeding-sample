@@ -131,6 +131,16 @@ def main():
             status[brand] = "✗ gagal dibaca"
             continue
         e1, tot = ada_error(rekap), angka(rekap[1:5])
+        try:  # baris tab yang tadinya ada angkanya tapi sekarang 0 -> tracker kemungkinan lagi ngitung ulang
+            prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:P30", value_render_option="UNFORMATTED_VALUE")
+            pv = {r[0]: angka([r]) for r in prev if r and r[0]}
+            nol = [r[0] for r in rekap[1:30] if r and r[0] in pv and pv[r[0]] > 0 and angka([r[:16]]) == 0]
+        except Exception:  # noqa
+            nol = []
+        if nol:
+            log.error(f"  {brand}: baris {nol} tiba-tiba 0 (tracker lagi ngitung ulang?) -> dilewati")
+            status[brand] = "✗ tracker lagi ngitung"
+            continue
         if e1 or tot <= 0 or len(wk) < 2:
             log.error(f"  {brand}: hasil tracker aneh (error={e1}, total baris 2-4={tot}, WK_UNQ={len(wk)}) -> dilewati")
             status[brand] = "✗ tracker error/0"
