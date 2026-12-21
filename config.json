@@ -16,7 +16,7 @@
     "nov_mulai": "2026-11-01",
     "des_mulai": "2026-12-01",
     "jan_mulai": "2027-01-01",
-    "des_cutoff_sampai": "2026-12-12"
+    "des_cutoff_sampai": "2026-12-19"
   },
   "sv": {
     "_catatan": "SHORT VIDEO: DIMATIKAN (SV di activation pakai rumus lama). Untuk nyalain lagi, isi output_id dengan ID file Google Sheet kosong khusus hasil SV.",
