@@ -133,8 +133,9 @@ def main():
         e1, tot = ada_error(rekap), angka(rekap[1:5])
         try:  # baris tab yang tadinya ada angkanya tapi sekarang 0 -> tracker kemungkinan lagi ngitung ulang
             prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:P30", value_render_option="UNFORMATTED_VALUE")
-            pv = {r[0]: angka([r]) for r in prev if r and r[0]}
-            nol = [r[0] for r in rekap[1:30] if r and r[0] in pv and pv[r[0]] > 0 and angka([r[:16]]) == 0]
+            nol = [r[0] for i, r in enumerate(rekap[1:30], 1)
+                   if r and i < len(prev) and prev[i] and prev[i][0] == r[0]
+                   and angka([prev[i][:16]]) > 0 and angka([r[:16]]) == 0]
         except Exception:  # noqa
             nol = []
         if nol:
