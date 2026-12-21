@@ -3,6 +3,11 @@ name: Tombol Update Recap
 on:
   workflow_dispatch:
     inputs:
+      brand:
+        description: "Brand yang di-update (semua = paling lama)"
+        type: choice
+        options: ["semua", "VASELINE", "PONDS", "GAL", "UHBS"]
+        default: "semua"
       ikut_ls:
         description: "Ikut update LS (sesi live + unique creator ALL)? Lebih lama ~10 menit"
         type: choice
@@ -14,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +30,7 @@ jobs:
       - name: 1. Salin hasil tracker ke file activation (video SV)
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          BRAND: ${{ github.event.inputs.brand }}
         run: python tombol_update.py
       - name: 2. Update LS + unique creator ALL
         if: ${{ github.event.inputs.ikut_ls == 'ya' }}

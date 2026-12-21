@@ -10,6 +10,7 @@ Apa yang dilakukan:
 4. Tulis "Update terakhir" + status tiap brand di RECAP WEEK & TIER (J1) dan Ringkasan Seeding SOW (A2).
 """
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
@@ -91,12 +92,32 @@ def tulis_tab_bantu(book, nama, rows):
         retry(lambda: ws.update(part, rowcol_to_a1(s + 1, 1), value_input_option="RAW"), f"tulis {nama}")
 
 
+def baca_status(act):
+    try:
+        rows = retry(lambda: act.worksheet("TRK_STATUS").get("A1:D200"), "baca TRK_STATUS")
+    except gspread.WorksheetNotFound:
+        return {}, {}
+    brand, tab = {}, {}
+    for r in rows:
+        r = list(r) + [""] * 4
+        if r[0] == "brand":
+            brand[r[1]] = (r[2], r[3])
+        elif r[0] == "tab":
+            tab[r[1]] = (int(r[2] or 0), r[3])
+    return brand, tab
+
+
 def main():
     cfg = json.load(open(os.path.join(HERE, "tombol_map.json"), encoding="utf-8"))
+    pilih = (os.environ.get("BRAND", "semua") or "semua").upper()
     gc = login()
     act = retry(lambda: gc.open_by_key(ACT), "buka activation")
+    st_brand, st_tab = baca_status(act)
+    now = dt.datetime.now(WIB).strftime("%d %b %H:%M")
     status = {}
     for brand, info in cfg["tracker"].items():
+        if pilih != "SEMUA" and brand != pilih:
+            continue
         log.info(f"===== {brand}")
         try:
             trk = retry(lambda: gc.open_by_key(info["id"]), f"buka tracker {brand}")
@@ -123,7 +144,11 @@ def main():
             nama, start = tab["tab_activation"], tab["baris_mulai"]
             try:
                 ws = act.worksheet(nama)
-                lama = len([x for x in retry(lambda: ws.col_values(4), "baca kolom D")[start - 1:] if str(x).strip()])
+                if nama in st_tab:
+                    lama, hash_lama = st_tab[nama]
+                else:
+                    lama = len([x for x in retry(lambda: ws.col_values(4), "baca kolom D")[start - 1:] if str(x).strip()])
+                    hash_lama = ""
                 src = trk.worksheet(tab["tab_tracker"])
                 data = []
                 for anchor, c1, c2 in tab["kolom"]:
@@ -137,6 +162,10 @@ def main():
                     lewat.append(nama.split(" CONTENT")[0])
                     continue
                 maks = max(len(v) for *_, v in data)
+                h = hashlib.md5(json.dumps([v for *_, v in data], default=str).encode()).hexdigest()
+                if h == hash_lama:
+                    log.info(f"  {nama}: datanya sama kayak update terakhir ({maks:,} baris) -> nggak ditulis ulang")
+                    continue
                 for anchor, c1, c2, v in data:
                     r0, c0 = a1_to_rowcol(anchor)
                     w = a1_to_rowcol(f"{c2}1")[1] - a1_to_rowcol(f"{c1}1")[1] + 1
@@ -147,19 +176,26 @@ def main():
                         retry(lambda: ws.update(part, rowcol_to_a1(r0 + s, c0), value_input_option="RAW"),
                               f"tulis {nama} {anchor}")
                 log.info(f"  {nama}: {maks:,} baris (sebelumnya {lama:,}) -> ditulis")
+                st_tab[nama] = (baru, h)
             except Exception as e:  # noqa
                 log.error(f"  {nama}: gagal ({str(e)[:150]}) -> dilewati")
                 lewat.append(nama.split(" CONTENT")[0])
         status[brand] = "✓" if not lewat else "✓ (kecuali " + ", ".join(lewat) + ")"
 
-    now = dt.datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
-    teks = f"Update terakhir: {now} — " + " · ".join(f"{b.title()} {s}" for b, s in status.items())
-    if any(s.startswith("✗") for s in status.values()):
-        teks += "  (yang ✗ masih pakai angka update sebelumnya)"
+    for b, s_ in status.items():
+        if s_.startswith("✓"):
+            st_brand[b] = (s_, now)
+        else:
+            lama_s = st_brand.get(b, ("", "?"))
+            st_brand[b] = (f"✗ masih data {lama_s[1]}", lama_s[1])
+    rows = [["brand", b, v[0], v[1]] for b, v in st_brand.items()] + [["tab", t, v[0], v[1]] for t, v in st_tab.items()]
+    tulis_tab_bantu(act, "TRK_STATUS", rows)
+    teks = "Update: " + " · ".join(f"{b.title()} {v[0]}" + (f" {v[1]}" if v[0].startswith("✓") else "")
+                                    for b, v in st_brand.items())
     retry(lambda: act.worksheet("RECAP WEEK & TIER").update([[teks]], "J1", value_input_option="RAW"), "tulis status")
     retry(lambda: act.worksheet("Ringkasan Seeding SOW").update([[teks]], "A2", value_input_option="RAW"), "tulis status")
     log.info(teks)
-    if all(s.startswith("✗") for s in status.values()):
+    if status and all(s.startswith("✗") for s in status.values()):
         sys.exit(1)
 
 
