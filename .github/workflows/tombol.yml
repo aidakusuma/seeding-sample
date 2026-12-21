@@ -6,7 +6,7 @@ on:
       brand:
         description: "Brand yang di-update (semua = paling lama)"
         type: choice
-        options: ["semua", "VASELINE", "PONDS", "GAL", "UHBS"]
+        options: ["semua", "VASELINE", "PONDS", "GAL", "UHBS", "LS saja"]
         default: "semua"
       ikut_ls:
         description: "Ikut update LS (sesi live + unique creator ALL)? Lebih lama ~10 menit"
@@ -28,12 +28,13 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: 1. Salin hasil tracker ke file activation (video SV)
+        if: ${{ github.event.inputs.brand != 'LS saja' }}
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           BRAND: ${{ github.event.inputs.brand }}
         run: python tombol_update.py
       - name: 2. Update LS + unique creator ALL
-        if: ${{ github.event.inputs.ikut_ls == 'ya' }}
+        if: ${{ github.event.inputs.ikut_ls == 'ya' || github.event.inputs.brand == 'LS saja' }}
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
         run: python sampling_recap.py --mode ls
