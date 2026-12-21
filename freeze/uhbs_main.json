@@ -1,0 +1,1 @@
+[{"updateCells": {"start": {"sheetId": 1081706984, "rowIndex": 1, "columnIndex": 30}, "rows": [{"values": [{"userEnteredValue": {"formulaValue": "=LET(a,'UHBS NEW P1'!A2:AH,b,'UHBS NEW P2'!A2:AH,d,VSTACK(a,b),FILTER(d,INDEX(d,,15)<>\"\"))"}}]}], "fields": "userEnteredValue"}}]
