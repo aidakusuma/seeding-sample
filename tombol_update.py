@@ -107,6 +107,11 @@ def baca_status(act):
     return brand, tab
 
 
+def pc_terpetakan(trk):
+    """Kode PC yang sudah ada di SKU_MAP tracker (kolom B)."""
+    return {str(r[0]).strip() for r in retry(lambda: trk.worksheet("SKU_MAP").get("B2:B"), "baca SKU_MAP") if r and str(r[0]).strip()}
+
+
 def main():
     cfg = json.load(open(os.path.join(HERE, "tombol_map.json"), encoding="utf-8"))
     pilih = (os.environ.get("BRAND", "semua") or "semua").upper()
@@ -114,7 +119,7 @@ def main():
     act = retry(lambda: gc.open_by_key(ACT), "buka activation")
     st_brand, st_tab = baca_status(act)
     now = dt.datetime.now(WIB).strftime("%d %b %H:%M")
-    status = {}
+    status, sku_baru = {}, {}
     for brand, info in cfg["tracker"].items():
         if pilih != "SEMUA" and brand != pilih:
             continue
@@ -150,6 +155,10 @@ def main():
         tulis_tab_bantu(act, f"TRK_{brand}_WKUNQ", wk)
         log.info(f"  REKAP_BRAND {len(rekap)} baris, WK_UNQ {len(wk) - 1:,} kunci -> ditulis")
 
+        try:
+            punya = pc_terpetakan(trk)
+        except Exception:  # noqa
+            punya = None
         lewat = []
         for tab in info["tabs"]:
             nama, start = tab["tab_activation"], tab["baris_mulai"]
@@ -172,6 +181,10 @@ def main():
                     log.error(f"  {nama}: aneh (baris baru {baru} vs lama {lama}, error {err}) -> tab ini dilewati")
                     lewat.append(nama.split(" CONTENT")[0])
                     continue
+                for r in data[0][3] if punya else []:
+                    if len(r) > 7 and str(r[6]).strip() and str(r[6]).strip() not in punya:
+                        k = (brand, str(r[6]).strip(), str(r[7]).strip())
+                        sku_baru[k] = sku_baru.get(k, 0) + 1
                 maks = max(len(v) for *_, v in data)
                 h = hashlib.md5(json.dumps([v for *_, v in data], default=str).encode()).hexdigest()
                 if h == hash_lama:
@@ -206,6 +219,13 @@ def main():
     retry(lambda: act.worksheet("RECAP WEEK & TIER").update([[teks]], "J1", value_input_option="RAW"), "tulis status")
     retry(lambda: act.worksheet("Ringkasan Seeding SOW").update([[teks]], "A2", value_input_option="RAW"), "tulis status")
     log.info(teks)
+    baris = [f"- {b} | {pc} | {nm} | {n:,} sample" for (b, pc, nm), n in sorted(sku_baru.items(), key=lambda x: -x[1])]
+    pesan = ("SKU sample yang BELUM ada di SKU_MAP (kontennya bakal 0 sampai ditambahin):\n" + "\n".join(baris)
+             if baris else "Semua SKU sample sudah ada di SKU_MAP.")
+    log.info(pesan)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(f"{teks}\n\n{pesan}\n")
     if status and all(s.startswith("✗") for s in status.values()):
         sys.exit(1)
 

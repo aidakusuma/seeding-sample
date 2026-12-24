@@ -282,6 +282,22 @@ def load_topmid(df):
 # ===========================================================================
 # 4. SAMPLE DARI RBP
 # ===========================================================================
+ALIAS_PC, ALIAS_NAMA = {}, {}
+
+
+def load_alias(df):
+    """SKU_MAP kolom H:K = produk yang sama tapi kode/nama baru (misal ganti kemasan): H -> I (PC), J -> K (nama)."""
+    ALIAS_PC.clear()
+    ALIAS_NAMA.clear()
+    for i in range(1, len(df)):
+        h, i_, j, k = (str(cell(df, i, c)).strip() for c in "HIJK")
+        if h and i_:
+            ALIAS_PC[h] = i_
+        if j and k:
+            ALIAS_NAMA[j] = k
+    log.info(f"  SKU yang disamakan: {len(ALIAS_PC)} kode")
+
+
 def load_samples(g, cfg, rbp_tabs, cache):
     """Ambil baris sample dari tab RBP, pecah 1 baris = 1 produk (PC code)."""
     rows = []
@@ -299,6 +315,8 @@ def load_samples(g, cfg, rbp_tabs, cache):
                 continue
             pcs = [p.strip() for p in str(cell(df, i, "F")).split("\n") if p.strip()]
             nms = [p.strip() for p in str(cell(df, i, "G")).split("\n") if p.strip()]
+            pcs = [ALIAS_PC.get(p, p) for p in pcs]
+            nms = [ALIAS_NAMA.get(p, p) for p in nms]
             n = max(len(pcs), len(nms))
             if n == 0:
                 continue
@@ -670,7 +688,9 @@ def jalankan(mode, cfg, g, lokal):
     B = cfg["bulan"]
     cache = {}
     log.info("Baca SKU_MAP & TOP MID ...")
-    matcher = SkuMatcher(g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"]))
+    sku_df = g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"])
+    matcher = SkuMatcher(sku_df)
+    load_alias(sku_df)
     topmid = load_topmid(g.read_tab(cfg["topmid"]["spreadsheet_id"], cfg["topmid"]["tab"]))
     sec = cfg[mode]
 
@@ -970,7 +990,9 @@ def jalankan_allunq(cfg, g):
     boleh = daftar_user_ls(g, cfg, lsv, cache)
     sv_samples = sv_samples[sv_samples["username"].isin(boleh)]
     sv_per_tab = [(n, x[x["username"].isin(boleh)] if len(x) else x) for n, x in sv_per_tab]
-    matcher = SkuMatcher(g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"]))
+    sku_df = g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"])
+    matcher = SkuMatcher(sku_df)
+    load_alias(sku_df)
     lives = load_lives(g, cfg, matcher, set(sv_samples["username"]))
     LS_KEYS.clear()
     susun_ls_week(sv_per_tab, sv_samples, lives, B)
