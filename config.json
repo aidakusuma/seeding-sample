@@ -4,7 +4,14 @@
   "rbp_id": "1Vn9tCqYaPOzkZyXnqEV9-l4Ot6G0--vI8ayog2thBBY",
   "sku_map": {
     "spreadsheet_id": "1sM3dRB-B2XMH2jk-unyS20miaIBA0HQpBnif46ugOWc",
-    "tab": "SKU_MAP"
+    "tab": "SKU_MAP",
+    "tambahan": [
+      {
+        "_nama": "UHBS",
+        "spreadsheet_id": "1DOqr7RPZt2-Y35JdSIcbh6OqshVw7c4GDwVVfnHYavs",
+        "tab": "SKU_MAP"
+      }
+    ]
   },
   "topmid": {
     "spreadsheet_id": "1CE_3bI5L-uLL3oPLFABGlTLk8JJWyijAJ8awj864jmU",

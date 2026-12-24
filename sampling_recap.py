@@ -262,6 +262,18 @@ class SkuMatcher:
         return hasil
 
 
+def baca_sku_map(g, cfg):
+    """SKU_MAP utama + SKU_MAP tambahan (misal punya tracker UHBS) digabung. Yang tambahan gagal dibaca -> dilewati."""
+    df = g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"])
+    for t in cfg["sku_map"].get("tambahan", []):
+        try:
+            x = g.read_tab(t["spreadsheet_id"], t["tab"]).iloc[1:, :5]
+            df = pd.concat([df, x], ignore_index=True).fillna("")
+        except Exception as e:  # noqa
+            log.warning(f"  SKU_MAP tambahan {t.get('_nama', '')} gagal dibaca ({str(e)[:100]}) -> dilewati")
+    return df
+
+
 def load_topmid(df):
     """Tab 'TOP MID': pasangan kolom (username, tier) per brand. Return dict user|BRAND -> tier."""
     brand_kolom = ["VASELINE", "VASELINE", "PONDS", "GAL", "DOVE", "TRESEMME", "CLEAR", "SUNSILK"]
@@ -688,7 +700,7 @@ def jalankan(mode, cfg, g, lokal):
     B = cfg["bulan"]
     cache = {}
     log.info("Baca SKU_MAP & TOP MID ...")
-    sku_df = g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"])
+    sku_df = baca_sku_map(g, cfg)
     matcher = SkuMatcher(sku_df)
     load_alias(sku_df)
     topmid = load_topmid(g.read_tab(cfg["topmid"]["spreadsheet_id"], cfg["topmid"]["tab"]))
@@ -990,7 +1002,7 @@ def jalankan_allunq(cfg, g):
     boleh = daftar_user_ls(g, cfg, lsv, cache)
     sv_samples = sv_samples[sv_samples["username"].isin(boleh)]
     sv_per_tab = [(n, x[x["username"].isin(boleh)] if len(x) else x) for n, x in sv_per_tab]
-    sku_df = g.read_tab(cfg["sku_map"]["spreadsheet_id"], cfg["sku_map"]["tab"])
+    sku_df = baca_sku_map(g, cfg)
     matcher = SkuMatcher(sku_df)
     load_alias(sku_df)
     lives = load_lives(g, cfg, matcher, set(sv_samples["username"]))
