@@ -108,8 +108,35 @@ def baca_status(act):
 
 
 def pc_terpetakan(trk):
-    """Kode PC yang sudah ada di SKU_MAP tracker (kolom B)."""
-    return {str(r[0]).strip() for r in retry(lambda: trk.worksheet("SKU_MAP").get("B2:B"), "baca SKU_MAP") if r and str(r[0]).strip()}
+    """SKU_MAP tracker: kode PC -> (brand, nama sample)."""
+    out = {}
+    for r in retry(lambda: trk.worksheet("SKU_MAP").get("A2:C"), "baca SKU_MAP"):
+        r = [str(x).strip() for x in r] + [""] * 3
+        if r[1]:
+            out.setdefault(r[1], (r[0], r[2]))
+    return out
+
+
+def isi_nama_kosong(rows, sku):
+    """Kode PC ada tapi nama produk / brand kosong (misal ada baris kosong di tengah sel RBP) -> diisi dari kode."""
+    nama, brand = {}, {}
+    for r in rows:
+        if len(r) > 7 and str(r[6]).strip() and str(r[7]).strip():
+            d = nama.setdefault(str(r[6]).strip(), {})
+            d[r[7]] = d.get(r[7], 0) + 1
+            if str(r[5]).strip():
+                brand[str(r[6]).strip()] = r[5]
+    n = 0
+    for r in rows:
+        if len(r) > 7 and str(r[6]).strip() and not str(r[7]).strip():
+            pc = str(r[6]).strip()
+            b0, n0 = (sku or {}).get(pc, ("", ""))
+            nm = max(nama[pc], key=nama[pc].get) if pc in nama else n0
+            if nm:
+                r[7] = nm
+                r[5] = r[5] or brand.get(pc) or b0
+                n += 1
+    return n
 
 
 def baca_tracker(gc, act, brand, info):
@@ -189,6 +216,9 @@ def main():
                     v = retry(lambda: src.get(f"{c1}2:{c2}", value_render_option="UNFORMATTED_VALUE",
                                               date_time_render_option="SERIAL_NUMBER"), f"baca {tab['tab_tracker']} {c1}:{c2}")
                     data.append((anchor, c1, c2, rapikan(v)))
+                k = isi_nama_kosong(data[0][3], punya)
+                if k:
+                    log.info(f"  {nama}: {k:,} baris nama produknya kosong di RBP -> diisi dari kode PC")
                 baru = len([r for r in data[0][3] if len(r) > 3 and str(r[3]).strip()])
                 err = ada_error(data[0][3])
                 if baru == 0 or baru < 0.9 * lama or err > max(5, 0.05 * baru):
