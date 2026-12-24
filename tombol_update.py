@@ -112,6 +112,32 @@ def pc_terpetakan(trk):
     return {str(r[0]).strip() for r in retry(lambda: trk.worksheet("SKU_MAP").get("B2:B"), "baca SKU_MAP") if r and str(r[0]).strip()}
 
 
+def baca_tracker(gc, act, brand, info):
+    """Baca REKAP_BRAND + WK_UNQ + cek kesehatan. Return (trk, rekap, wk, masalah, teks_status)."""
+    try:
+        trk = retry(lambda: gc.open_by_key(info["id"]), f"buka tracker {brand}", n=3)
+        rekap = rapikan(retry(lambda: trk.worksheet("REKAP_BRAND").get(
+            "A1:W", value_render_option="UNFORMATTED_VALUE"), "baca REKAP_BRAND", n=3))
+        wk = retry(lambda: trk.worksheet("WK_UNQ").get("A1:A", value_render_option="UNFORMATTED_VALUE"),
+                   "baca WK_UNQ", n=3)
+        wk = [[r[0] if r else ""] for r in wk]
+    except Exception as e:  # noqa
+        return None, None, None, f"tracker gagal dibaca ({str(e)[:120]})", "✗ gagal dibaca"
+    e1, tot = ada_error(rekap), angka(rekap[1:5])
+    try:  # baris tab yang tadinya ada angkanya tapi sekarang 0 -> tracker kemungkinan lagi ngitung ulang
+        prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:P30", value_render_option="UNFORMATTED_VALUE")
+        nol = [r[0] for i, r in enumerate(rekap[1:30], 1)
+               if r and i < len(prev) and prev[i] and prev[i][0] == r[0]
+               and angka([prev[i][:16]]) > 0 and angka([r[:16]]) == 0]
+    except Exception:  # noqa
+        nol = []
+    if nol:
+        return trk, rekap, wk, f"baris {nol} tiba-tiba 0 (lagi ngitung ulang?)", "✗ tracker lagi ngitung"
+    if e1 or tot <= 0 or len(wk) < 2:
+        return trk, rekap, wk, f"hasil aneh (error={e1}, total={tot}, WK_UNQ={len(wk)})", "✗ tracker error/0"
+    return trk, rekap, wk, "", ""
+
+
 def main():
     cfg = json.load(open(os.path.join(HERE, "tombol_map.json"), encoding="utf-8"))
     pilih = (os.environ.get("BRAND", "semua") or "semua").upper()
@@ -124,32 +150,20 @@ def main():
         if pilih != "SEMUA" and brand != pilih:
             continue
         log.info(f"===== {brand}")
-        try:
-            trk = retry(lambda: gc.open_by_key(info["id"]), f"buka tracker {brand}")
-            rekap = rapikan(retry(lambda: trk.worksheet("REKAP_BRAND").get(
-                "A1:W", value_render_option="UNFORMATTED_VALUE"), "baca REKAP_BRAND"))
-            wk = retry(lambda: trk.worksheet("WK_UNQ").get("A1:A", value_render_option="UNFORMATTED_VALUE"),
-                       "baca WK_UNQ")
-            wk = [[r[0] if r else ""] for r in wk]
-        except Exception as e:  # noqa
-            log.error(f"  {brand}: tracker gagal dibaca ({str(e)[:150]}) -> dilewati, angka lama dipakai")
-            status[brand] = "✗ gagal dibaca"
-            continue
-        e1, tot = ada_error(rekap), angka(rekap[1:5])
-        try:  # baris tab yang tadinya ada angkanya tapi sekarang 0 -> tracker kemungkinan lagi ngitung ulang
-            prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:P30", value_render_option="UNFORMATTED_VALUE")
-            nol = [r[0] for i, r in enumerate(rekap[1:30], 1)
-                   if r and i < len(prev) and prev[i] and prev[i][0] == r[0]
-                   and angka([prev[i][:16]]) > 0 and angka([r[:16]]) == 0]
-        except Exception:  # noqa
-            nol = []
-        if nol:
-            log.error(f"  {brand}: baris {nol} tiba-tiba 0 (tracker lagi ngitung ulang?) -> dilewati")
-            status[brand] = "✗ tracker lagi ngitung"
-            continue
-        if e1 or tot <= 0 or len(wk) < 2:
-            log.error(f"  {brand}: hasil tracker aneh (error={e1}, total baris 2-4={tot}, WK_UNQ={len(wk)}) -> dilewati")
-            status[brand] = "✗ tracker error/0"
+        # tracker yang lama nggak dibuka butuh +-15-20 menit buat ngitung ulang -> ditunggu dulu
+        maks = int(os.environ.get("MAKS_TUNGGU_MENIT", "40"))
+        mulai = time.time()
+        while True:
+            trk, rekap, wk, masalah, teks_status = baca_tracker(gc, act, brand, info)
+            if not masalah:
+                break
+            if time.time() - mulai > maks * 60:
+                break
+            log.warning(f"  {brand}: {masalah} -> tunggu 2 menit, coba lagi")
+            time.sleep(120)
+        if masalah:
+            log.error(f"  {brand}: {masalah} -> dilewati, angka lama dipakai")
+            status[brand] = teks_status
             continue
         tulis_tab_bantu(act, f"TRK_{brand}_REKAP", rekap)
         tulis_tab_bantu(act, f"TRK_{brand}_WKUNQ", wk)

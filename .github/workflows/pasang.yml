@@ -5,7 +5,7 @@ on:
       langkah:
         description: "salin = tombol_update saja | pulihkan = balikin rumus | kembalikan = darurat balik ke angka dikunci"
         type: choice
-        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs"]
+        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs", "sku_uhbs"]
 jobs:
   jalan:
     runs-on: ubuntu-latest
@@ -23,6 +23,7 @@ jobs:
           case "${{ github.event.inputs.langkah }}" in
             salin) python tombol_update.py ;;
             pecah_uhbs) python freeze/pecah_uhbs_new.py ;;
+            sku_uhbs) python freeze/sku_uhbs.py ;;
             pulihkan) python pulihkan_rumus.py ;;
             kembalikan) python kembalikan_nilai.py ;;
           esac
