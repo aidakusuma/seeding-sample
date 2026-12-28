@@ -5,7 +5,7 @@ on:
       langkah:
         description: "salin = tombol_update saja | pulihkan = balikin rumus | kembalikan = darurat balik ke angka dikunci"
         type: choice
-        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs", "sku_uhbs", "cek_akses"]
+        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs", "sku_uhbs", "cek_akses", "q1_bikin", "q1_bikin_ulang", "q1_uji"]
 jobs:
   jalan:
     runs-on: ubuntu-latest
@@ -25,6 +25,9 @@ jobs:
             pecah_uhbs) python freeze/pecah_uhbs_new.py ;;
             sku_uhbs) python freeze/sku_uhbs.py ;;
             cek_akses) python freeze/cek_akses.py ;;
+            q1_bikin) python q1/bikin_template.py ;;
+            q1_bikin_ulang) ULANG=ya python q1/bikin_template.py ;;
+            q1_uji) python q1/uji_template.py ;;
             pulihkan) python pulihkan_rumus.py ;;
             kembalikan) python kembalikan_nilai.py ;;
           esac
@@ -32,5 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: log-pasang
-          path: log_tombol.txt
+          path: |
+            log_tombol.txt
+            cetak/
           if-no-files-found: ignore
