@@ -147,7 +147,7 @@ def kolom_geser(rows):
         return ""
     angka_user = sum(str(r[3]).strip().isdigit() for r in isi) / len(isi)
     pc_ok = sum(bool(re.match(r"\d{6,}", str(r[6]).strip())) for r in isi) / len(isi)
-    if angka_user > 0.05 or pc_ok < 0.6:
+    if angka_user > 0.3 or pc_ok < 0.6:
         return f"kolom RBP kayaknya geser (username angka {angka_user:.0%}, kode PC wajar {pc_ok:.0%})"
     return ""
 
