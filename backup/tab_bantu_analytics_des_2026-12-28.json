@@ -1,0 +1,235 @@
+{
+ "file": "1s2Hlz2SUpoVkZ0Zp5h1sCHuJLO1AV1d85TH99L_YCeI",
+ "tab": {
+  "VASELINE": {
+   "sheetId": 901,
+   "grid": {
+    "rowCount": 160000,
+    "columnCount": 10,
+    "frozenRowCount": 1
+   },
+   "isi": [
+    [
+     {
+      "stringValue": "Video title"
+     },
+     {
+      "stringValue": "Video ID"
+     },
+     {
+      "stringValue": "Post date"
+     },
+     {
+      "stringValue": "Video link"
+     },
+     {
+      "stringValue": "Creator name"
+     },
+     {
+      "stringValue": "Product ID"
+     },
+     {
+      "stringValue": "sku name"
+     },
+     {
+      "stringValue": "Brand"
+     },
+     {
+      "stringValue": "Sub Product"
+     },
+     {
+      "stringValue": "Creator video-attributed GMV"
+     }
+    ],
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(m,REGEXMATCH(LOWER(Sheet1!H2:H&\"\"),\"^vaseline$\")*ISNUMBER(XMATCH(LOWER(TRIM(Sheet1!E2:E&\"\")),USERS_VASELINE!A2:A,0,2)),FILTER(HSTACK(IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!B2:C,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!E2:H,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!J2:J),m)))"
+     }
+    ]
+   ]
+  },
+  "UHBS": {
+   "sheetId": 902,
+   "grid": {
+    "rowCount": 140000,
+    "columnCount": 10,
+    "frozenRowCount": 1
+   },
+   "isi": [
+    [
+     {
+      "stringValue": "Video title"
+     },
+     {
+      "stringValue": "Video ID"
+     },
+     {
+      "stringValue": "Post date"
+     },
+     {
+      "stringValue": "Video link"
+     },
+     {
+      "stringValue": "Creator name"
+     },
+     {
+      "stringValue": "Product ID"
+     },
+     {
+      "stringValue": "sku name"
+     },
+     {
+      "stringValue": "Brand"
+     },
+     {
+      "stringValue": "Sub Product"
+     },
+     {
+      "stringValue": "Creator video-attributed GMV"
+     }
+    ],
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(m,REGEXMATCH(LOWER(Sheet1!H2:H&\"\"),\"^(dove|sunsilk|clear|tresemme)$\")*ISNUMBER(XMATCH(LOWER(TRIM(Sheet1!E2:E&\"\")),USERS_UHBS!A2:A,0,2)),FILTER(HSTACK(IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!B2:C,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!E2:H,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!J2:J),m)))"
+     }
+    ]
+   ]
+  },
+  "PONDS": {
+   "sheetId": 903,
+   "grid": {
+    "rowCount": 80000,
+    "columnCount": 10,
+    "frozenRowCount": 1
+   },
+   "isi": [
+    [
+     {
+      "stringValue": "Video title"
+     },
+     {
+      "stringValue": "Video ID"
+     },
+     {
+      "stringValue": "Post date"
+     },
+     {
+      "stringValue": "Video link"
+     },
+     {
+      "stringValue": "Creator name"
+     },
+     {
+      "stringValue": "Product ID"
+     },
+     {
+      "stringValue": "sku name"
+     },
+     {
+      "stringValue": "Brand"
+     },
+     {
+      "stringValue": "Sub Product"
+     },
+     {
+      "stringValue": "Creator video-attributed GMV"
+     }
+    ],
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(m,REGEXMATCH(LOWER(Sheet1!H2:H&\"\"),\"^ponds$\")*ISNUMBER(XMATCH(LOWER(TRIM(Sheet1!E2:E&\"\")),USERS_PONDS!A2:A,0,2)),FILTER(HSTACK(IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!B2:C,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!E2:H,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!J2:J),m)))"
+     }
+    ]
+   ]
+  },
+  "GAL": {
+   "sheetId": 904,
+   "grid": {
+    "rowCount": 37741,
+    "columnCount": 10,
+    "frozenRowCount": 1
+   },
+   "isi": [
+    [
+     {
+      "stringValue": "Video title"
+     },
+     {
+      "stringValue": "Video ID"
+     },
+     {
+      "stringValue": "Post date"
+     },
+     {
+      "stringValue": "Video link"
+     },
+     {
+      "stringValue": "Creator name"
+     },
+     {
+      "stringValue": "Product ID"
+     },
+     {
+      "stringValue": "sku name"
+     },
+     {
+      "stringValue": "Brand"
+     },
+     {
+      "stringValue": "Sub Product"
+     },
+     {
+      "stringValue": "Creator video-attributed GMV"
+     }
+    ],
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(m,REGEXMATCH(LOWER(Sheet1!H2:H&\"\"),\"^gal$\"),FILTER(HSTACK(IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!B2:C,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!E2:H,IF(Sheet1!B2:B=\"\",\"\",\"\"),Sheet1!J2:J),m)))"
+     }
+    ]
+   ]
+  },
+  "USERS_VASELINE": {
+   "sheetId": 911,
+   "grid": {
+    "rowCount": 40000,
+    "columnCount": 1
+   },
+   "isi": [
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(u,\"1Vn9tCqYaPOzkZyXnqEV9-l4Ot6G0--vI8ayog2thBBY\",f,\"1uad80WNpzu9ZHge3__DP9-HHRO8iOWB-oZ8-6fqhhO0\",ix,LAMBDA(tn,IMPORTRANGE(u,\"'\"&tn&\"'!\"&IF(IFERROR(IMPORTRANGE(u,\"'\"&tn&\"'!B2\"),\"\")=\"Sheet\",\"J3:J30000\",\"I3:I30000\"))),allu,VSTACK(ix(\"VASELINE TOP CREATOR\"),ix(\"VASELINE NEW CREATOR\"),ix(\"VASELINE MEGAMCN\"),ix(\"VASELINE MID\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!E2:E\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!F2:F\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!I2:I\"),\"\")),nm,LOWER(TRIM(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(allu&\"\",\"\\n[\\s\\S]*$\",\"\"),\"\\?.*$\",\"\"),\"^.*@\",\"\"))),VSTACK(\"username\",SORT(UNIQUE(FILTER(nm,nm<>\"\"))))))"
+     }
+    ]
+   ]
+  },
+  "USERS_UHBS": {
+   "sheetId": 912,
+   "grid": {
+    "rowCount": 40000,
+    "columnCount": 1
+   },
+   "isi": [
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(u,\"1Vn9tCqYaPOzkZyXnqEV9-l4Ot6G0--vI8ayog2thBBY\",f,\"1uad80WNpzu9ZHge3__DP9-HHRO8iOWB-oZ8-6fqhhO0\",ix,LAMBDA(tn,IMPORTRANGE(u,\"'\"&tn&\"'!\"&IF(IFERROR(IMPORTRANGE(u,\"'\"&tn&\"'!B2\"),\"\")=\"Sheet\",\"J3:J30000\",\"I3:I30000\"))),allu,VSTACK(ix(\"UHBS TOP CREATOR\"),ix(\"UHBS NEW CREATOR\"),ix(\"UHBS MEGAMCN\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!E2:E\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!F2:F\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!I2:I\"),\"\")),nm,LOWER(TRIM(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(allu&\"\",\"\\n[\\s\\S]*$\",\"\"),\"\\?.*$\",\"\"),\"^.*@\",\"\"))),VSTACK(\"username\",SORT(UNIQUE(FILTER(nm,nm<>\"\"))))))"
+     }
+    ]
+   ]
+  },
+  "USERS_PONDS": {
+   "sheetId": 913,
+   "grid": {
+    "rowCount": 15000,
+    "columnCount": 1
+   },
+   "isi": [
+    [
+     {
+      "formulaValue": "=ARRAYFORMULA(LET(u,\"1Vn9tCqYaPOzkZyXnqEV9-l4Ot6G0--vI8ayog2thBBY\",f,\"1uad80WNpzu9ZHge3__DP9-HHRO8iOWB-oZ8-6fqhhO0\",ix,LAMBDA(tn,IMPORTRANGE(u,\"'\"&tn&\"'!\"&IF(IFERROR(IMPORTRANGE(u,\"'\"&tn&\"'!B2\"),\"\")=\"Sheet\",\"J3:J30000\",\"I3:I30000\"))),allu,VSTACK(ix(\"PONDS TOP CREATOR\"),ix(\"PONDS NEW CREATOR\"),ix(\"PONDS MEGAMCN\"),ix(\"PONDS MID CREATOR\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!E2:E\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!F2:F\"),\"\"),IFERROR(IMPORTRANGE(f,\"VIDEO_IDS!I2:I\"),\"\")),nm,LOWER(TRIM(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(allu&\"\",\"\\n[\\s\\S]*$\",\"\"),\"\\?.*$\",\"\"),\"^.*@\",\"\"))),VSTACK(\"username\",SORT(UNIQUE(FILTER(nm,nm<>\"\"))))))"
+     }
+    ]
+   ]
+  }
+ }
+}
