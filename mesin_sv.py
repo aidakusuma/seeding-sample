@@ -138,8 +138,8 @@ class Sumber:
     def get(self, sid, rng, n=8):
         k = (sid, rng)
         if k not in self.simpan:
-            self.simpan[k] = retry(lambda: self.book(sid).values_get(
-                rng, params={"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}).get("values", []), f"baca {rng}", n)
+            self.simpan[k] = retry(lambda: self.gc.http_client.values_get(  # langsung, nggak perlu buka filenya dulu
+                sid, rng, params={"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}).get("values", []), f"baca {rng}", n)
         return self.simpan[k]
 
     def rbp(self, tab):
@@ -218,7 +218,7 @@ def hitung(gc, brand, src=None):
     trk = TRK[brand]
     # SKU_MAP + SKU yang disamakan (kolom H:K, khusus Vaseline)
     try:
-        sm = src.get(trk, "SKU_MAP!A1:L140", n=3)[1:]
+        sm = src.get(trk, "SKU_MAP!A1:L140", n=2)[1:]
         if len(sm) < 80:
             raise RuntimeError("isi SKU_MAP nggak lengkap")
     except Exception as e:  # noqa  tracker lagi berat -> pakai salinan terakhir di repo
