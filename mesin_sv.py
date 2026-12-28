@@ -272,7 +272,8 @@ def hitung(gc, brand, src=None):
                 g[k] = (tg, lk, nm, gv)
         grup.append(g)
     # NAME_PC: produk -> kode PC sample (gabungan semua nama yang pernah dipakai listing itu)
-    nama_unik = {(k[3], v[2].upper(), k[2]) for g in grup for k, v in g.items()}
+    sampai = os.environ.get("NAMA_SAMPAI", "9999")  # cuma buat uji: abaikan nama listing dari video setelah tanggal ini
+    nama_unik = {(k[3], v[2].upper(), k[2]) for g in grup for k, v in g.items() if v[0] <= sampai}
     pid_pc = collections.defaultdict(set)
     for br, nn, pid in nama_unik:
         if not pid:
