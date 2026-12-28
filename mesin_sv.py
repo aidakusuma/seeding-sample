@@ -211,7 +211,13 @@ def hitung(gc, brand, src=None):
     hari_ini = dt.datetime.now(WIB).date()
     trk = TRK[brand]
     # SKU_MAP + SKU yang disamakan (kolom H:K, khusus Vaseline)
-    sm = src.get(trk, "SKU_MAP!A1:L140", n=40)[1:]
+    try:
+        sm = src.get(trk, "SKU_MAP!A1:L140", n=3)[1:]
+        if len(sm) < 80:
+            raise RuntimeError("isi SKU_MAP nggak lengkap")
+    except Exception as e:  # noqa  tracker lagi berat -> pakai salinan terakhir di repo
+        log.warning(f"  SKU_MAP tracker {brand} nggak kebaca ({str(e)[:80]}) -> pakai cache/sku_map.json")
+        sm = json.load(open(os.path.join(HERE, "cache", "sku_map.json"), encoding="utf-8"))[brand][1:]
     sku = []
     for r in sm:
         r = [teks(x) for x in r] + [""] * 12
@@ -220,10 +226,13 @@ def hitung(gc, brand, src=None):
     ali_pc = {trim(r[7]).lower(): trim(r[8]) for r in sm if len(r) > 8 and trim(r[7]) and "DIHITUNG" not in teks(r[8]).upper()}
     ali_nm = {trim(r[9]).lower(): trim(r[10]) for r in sm if len(r) > 10 and trim(r[9]) and "DIHITUNG" not in teks(r[10]).upper()}
     log.info(f"  SKU_MAP {len(sku)} baris, disamakan {len(ali_pc)} kode / {len(ali_nm)} nama")
-    cfgv = {r[0]: r for r in ([i + 26] + list(x) for i, x in enumerate(src.get(trk, "CONFIG!B26:B27", n=40)))}
-    rx_form = re.compile(teks(cfgv[27][1]))
-    if teks(cfgv[26][1]) != BRAND_VID[brand]:
-        log.info(f"  regex brand di CONFIG: {cfgv[26][1]}")
+    rx_form = re.compile(BRAND_VID[brand].upper())
+    try:
+        cf = src.get(trk, "CONFIG!B26:B27", n=2)
+        log.info(f"  CONFIG tracker: {cf}")
+        rx_form = re.compile(teks(cf[1][0]))
+    except Exception:  # noqa
+        log.warning("  CONFIG tracker nggak kebaca -> pakai bawaan")
     # RBP
     rb = {t: src.rbp(r) for t, r in TABS[brand]}
     users = {nama_user(r[8]).lower() for v in rb.values() for r in v} - {""}
