@@ -39,6 +39,7 @@ UKURAN = re.compile(r"[0-9] ?(ML|GRAM|GR|GM|G)([^A-Z]|$)")
 BLN = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7, "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10,
        "nov": 11, "des": 12, "dec": 12}
 EPOCH = dt.date(1899, 12, 30)
+COCOK = "gabung"
 
 
 # ---------------------------------------------------------------- alat kecil
@@ -272,21 +273,28 @@ def hitung(gc, brand, src=None):
                 g[k] = (tg, lk, nm, gv)
         grup.append(g)
     # NAME_PC: produk -> kode PC sample (gabungan semua nama yang pernah dipakai listing itu)
-    sampai = os.environ.get("NAMA_SAMPAI", "9999")  # cuma buat uji: abaikan nama listing dari video setelah tanggal ini
-    nama_unik = {(k[3], v[2].upper(), k[2]) for g in grup for k, v in g.items() if v[0] <= sampai}
-    pid_pc = collections.defaultdict(set)
-    for br, nn, pid in nama_unik:
-        if not pid:
-            continue
-        ada = bool(UKURAN.search(nn))
-        for b, pc, _, k1, k2 in sku:
-            if b == br and k1.search(nn) and (not ada or k2.search(nn)):
-                pid_pc[pid].add(pc)
+    # COCOK=gabung    : nama dari semua bulan digabung (aturan rumus tracker)
+    # COCOK=per_bulan : video Okt dicocokin pakai nama listing di file Okt, Nov pakai Nov, Des pakai Des
+    cara = (os.environ.get("COCOK") or COCOK).lower()
+    peta = []
+    for bagian in ([grup] if cara == "gabung" else [[g] for g in grup]):
+        nama_unik = {(k[3], v[2].upper(), k[2]) for g in bagian for k, v in g.items()}
+        pid_pc = collections.defaultdict(set)
+        for br, nn, pid in nama_unik:
+            if not pid:
+                continue
+            ada = bool(UKURAN.search(nn))
+            for b, pc, _, k1, k2 in sku:
+                if b == br and k1.search(nn) and (not ada or k2.search(nn)):
+                    pid_pc[pid].add(pc)
+        peta.append(pid_pc)
+    if len(peta) == 1:
+        peta *= len(grup)
     # VIDEO_MATCH: creator|PC -> daftar video
     kunci = {}  # sample
     cocok = collections.defaultdict(dict)
     kenal = set()
-    for g in grup:
+    for g, pid_pc in zip(grup, peta):
         for (cr, vid, pid, br), (tg, lk, nm, gv) in g.items():
             kenal.add(vid)
             for pc in pid_pc.get(pid, ()):
