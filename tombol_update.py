@@ -41,6 +41,8 @@ def retry(fn, apa, n=6):
     for i in range(n):
         try:
             return fn()
+        except gspread.WorksheetNotFound:
+            raise
         except Exception as e:  # noqa
             if i == n - 1:
                 raise
@@ -81,7 +83,7 @@ def rapikan(vals):
 
 def tulis_tab_bantu(book, nama, rows):
     try:
-        ws = book.worksheet(nama)
+        ws = retry(lambda: book.worksheet(nama), f"buka tab {nama}")
     except gspread.WorksheetNotFound:
         ws = retry(lambda: book.add_worksheet(title=nama, rows=max(len(rows) + 10, 100), cols=max(len(rows[0]) if rows else 1, 26)),
                    f"bikin {nama}")
@@ -184,7 +186,7 @@ def baca_tracker(gc, act, brand, info):
 def cek_turun(act, brand, rekap):
     """Total konten turun >10% dibanding angka terakhir -> kemungkinan data mentahnya lagi bermasalah, jangan ditimpa."""
     try:
-        prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:U24", value_render_option="UNFORMATTED_VALUE")
+        prev = retry(lambda: act.worksheet(f"TRK_{brand}_REKAP").get("A1:U24", value_render_option="UNFORMATTED_VALUE"), "baca rekap lama")
     except Exception:  # noqa
         return ""
     a, b = angka(prev), angka([r[:21] for r in rekap[:24]])
@@ -246,7 +248,7 @@ def main():
         for tab in info["tabs"]:
             nama, start = tab["tab_activation"], tab["baris_mulai"]
             try:
-                ws = act.worksheet(nama)
+                ws = retry(lambda: act.worksheet(nama), f"buka tab {nama}")
                 if nama in st_tab:
                     lama, hash_lama = st_tab[nama]
                 else:
