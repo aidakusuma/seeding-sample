@@ -32,6 +32,7 @@ TABS = {"VASELINE": [("VASELINE TOP CREATOR", "VASELINE TOP CREATOR"), ("VASELIN
         "GAL": [("GAL TOP CREATOR",) * 2, ("GAL NEW CREATOR",) * 2, ("GAL MEGAMCN",) * 2, ("GAL MID CREATOR",) * 2],
         "UHBS": [("UHBS TOP CREATOR",) * 2, ("UHBS NEW CREATOR",) * 2, ("UHBS MEGAMCN",) * 2]}
 BRAND_VID = {"VASELINE": r"^vaseline$", "PONDS": r"^ponds$", "GAL": r"^gal$", "UHBS": r"^(dove|sunsilk|clear|tresemme)$"}
+BRAND_FORM = {"VASELINE": r"^VASELINE$", "PONDS": r"^PONDS$", "GAL": r"GLOW|^GAL$", "UHBS": r"^(DOVE|SUNSILK|CLEAR|TRESEMME)$"}
 NOV1, DES1, BATAS_DES = "2026-11-01", "2026-12-01", dt.date(2026, 12, 19)  # sampai 19 Des: sample belum datang -> dihitung dari request
 BATAL = re.compile(r"batal|cancel|tidak jadi|tdk jadi|gak jadi|ga jadi|gajadi|tidak bisa kirim|tdk bisa kirim|gak bisa kirim|ga bisa kirim|gabisa kirim")
 UKURAN = re.compile(r"[0-9] ?(ML|GRAM|GR|GM|G)([^A-Z]|$)")
@@ -232,13 +233,7 @@ def hitung(gc, brand, src=None):
     ali_pc = {trim(r[7]).lower(): trim(r[8]) for r in sm if len(r) > 8 and trim(r[7]) and "DIHITUNG" not in teks(r[8]).upper()}
     ali_nm = {trim(r[9]).lower(): trim(r[10]) for r in sm if len(r) > 10 and trim(r[9]) and "DIHITUNG" not in teks(r[10]).upper()}
     log.info(f"  SKU_MAP {len(sku)} baris, disamakan {len(ali_pc)} kode / {len(ali_nm)} nama")
-    rx_form = re.compile(BRAND_VID[brand].upper())
-    try:
-        cf = src.get(trk, "CONFIG!B26:B27", n=2)
-        log.info(f"  CONFIG tracker: {cf}")
-        rx_form = re.compile(teks(cf[1][0]))
-    except Exception:  # noqa
-        log.warning("  CONFIG tracker nggak kebaca -> pakai bawaan")
+    rx_form = re.compile(BRAND_FORM[brand])
     # RBP
     rb = {t: src.rbp(r) for t, r in TABS[brand]}
     users = {nama_user(r[8]).lower() for v in rb.values() for r in v} - {""}
