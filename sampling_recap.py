@@ -310,6 +310,31 @@ def load_alias(df):
     log.info(f"  SKU yang disamakan: {len(ALIAS_PC)} kode")
 
 
+def kolom_rbp(df, tab):
+    """Posisi kolom RBP dicari dari judul baris 2 -> aman kalau tim RBP nambah/geser kolom."""
+    def bersih(x):
+        return re.sub(r"[^a-z]", "", str(x or "").lower())
+    judul = [bersih(x) for x in (df.iloc[1].tolist() if len(df) > 1 else [])]
+    cari = {  # huruf lama : potongan judul
+        "B": ("picrequest", "pic"), "C": ("requestdate",), "D": ("brand",), "F": ("materialnumber", "pccode"),
+        "G": ("materialdescription",), "I": ("username",), "L": ("contactnumber", "contact"), "N": ("notes",),
+        "O": ("category",), "P": ("periode",), "T": ("productreceiveddate", "productarrived"),
+    }
+    pos = {}
+    for h, kata in cari.items():
+        pos[h] = col_idx(h)
+        j = next((judul.index(k) for k in kata if k in judul), None)
+        if j is not None:
+            pos[h] = j
+    geser = pos["I"] - col_idx("I")
+    if geser:  # judul yang tulisannya beda ikut digeser sebanyak kolom username
+        for h, kata in cari.items():
+            if not any(k in judul for k in kata):
+                pos[h] = col_idx(h) + geser
+        log.info(f"  {tab}: kolom RBP geser {geser} -> disesuaikan")
+    return pos
+
+
 def load_samples(g, cfg, rbp_tabs, cache):
     """Ambil baris sample dari tab RBP, pecah 1 baris = 1 produk (PC code)."""
     rows = []
@@ -318,31 +343,36 @@ def load_samples(g, cfg, rbp_tabs, cache):
         if key not in cache:
             cache[key] = g.read_tab(cfg["rbp_id"], tab)
         df = cache[key]
+        pos = kolom_rbp(df, tab)
+
+        def kol(i, h):
+            return df.iat[i, pos[h]] if pos[h] < df.shape[1] else ""
+
         for i in range(2, len(df)):  # baris 1-2 header
-            user = norm_user(cell(df, i, "I"))
+            user = norm_user(kol(i, "I"))
             if not user:
                 continue
-            notes = cell(df, i, "N")
+            notes = kol(i, "N")
             if BATAL_RX.search(notes or ""):
                 continue
-            pcs = [p.strip() for p in str(cell(df, i, "F")).split("\n") if p.strip()]
-            nms = [p.strip() for p in str(cell(df, i, "G")).split("\n") if p.strip()]
+            pcs = [p.strip() for p in str(kol(i, "F")).split("\n") if p.strip()]
+            nms = [p.strip() for p in str(kol(i, "G")).split("\n") if p.strip()]
             pcs = [ALIAS_PC.get(p, p) for p in pcs]
             nms = [ALIAS_NAMA.get(p, p) for p in nms]
             n = max(len(pcs), len(nms))
             if n == 0:
                 continue
-            req = parse_tanggal(cell(df, i, "C"))
-            arr = parse_tanggal(cell(df, i, "T"))
-            brand_rbp = cell(df, i, "D").strip()
+            req = parse_tanggal(kol(i, "C"))
+            arr = parse_tanggal(kol(i, "T"))
+            brand_rbp = kol(i, "D").strip()
             for k in range(n):
                 rows.append({
-                    "request_date": req, "arrived": arr, "pic": cell(df, i, "B").strip(),
+                    "request_date": req, "arrived": arr, "pic": kol(i, "B").strip(),
                     "username": user, "link": f"https://www.tiktok.com/@{user}",
                     "brand": brand_rbp, "pc": pcs[k] if k < len(pcs) else "",
                     "produk": nms[k] if k < len(nms) else "",
-                    "periode": cell(df, i, "P").strip(), "kategori_rbp": cell(df, i, "O").strip(),
-                    "no_telp": cell(df, i, "L").strip(), "tab_rbp": tab,
+                    "periode": kol(i, "P").strip(), "kategori_rbp": kol(i, "O").strip(),
+                    "no_telp": kol(i, "L").strip(), "tab_rbp": tab,
                 })
     return pd.DataFrame(rows)
 

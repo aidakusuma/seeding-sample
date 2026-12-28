@@ -14,6 +14,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 from zoneinfo import ZoneInfo
@@ -139,6 +140,18 @@ def isi_nama_kosong(rows, sku):
     return n
 
 
+def kolom_geser(rows):
+    """Kolom RBP geser (misal tim RBP nyisipin kolom) -> username jadi angka / kode PC bukan angka. Return alasan atau ''."""
+    isi = [r for r in rows if len(r) > 6 and str(r[3]).strip()]
+    if len(isi) < 20:
+        return ""
+    angka_user = sum(str(r[3]).strip().isdigit() for r in isi) / len(isi)
+    pc_ok = sum(bool(re.match(r"\d{6,}", str(r[6]).strip())) for r in isi) / len(isi)
+    if angka_user > 0.05 or pc_ok < 0.6:
+        return f"kolom RBP kayaknya geser (username angka {angka_user:.0%}, kode PC wajar {pc_ok:.0%})"
+    return ""
+
+
 def baca_tracker(gc, act, brand, info):
     """Baca REKAP_BRAND + WK_UNQ + cek kesehatan. Return (trk, rekap, wk, masalah, teks_status)."""
     try:
@@ -223,6 +236,11 @@ def main():
                 err = ada_error(data[0][3])
                 if baru == 0 or baru < 0.9 * lama or err > max(5, 0.05 * baru):
                     log.error(f"  {nama}: aneh (baris baru {baru} vs lama {lama}, error {err}) -> tab ini dilewati")
+                    lewat.append(nama.split(" CONTENT")[0])
+                    continue
+                geser = kolom_geser(data[0][3])
+                if geser:
+                    log.error(f"  {nama}: {geser} -> tab ini dilewati")
                     lewat.append(nama.split(" CONTENT")[0])
                     continue
                 for r in data[0][3] if punya else []:
