@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 from zoneinfo import ZoneInfo
 
@@ -39,6 +40,7 @@ UKURAN = re.compile(r"[0-9] ?(ML|GRAM|GR|GM|G)([^A-Z]|$)")
 BLN = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7, "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10,
        "nov": 11, "des": 12, "dec": 12}
 EPOCH = dt.date(1899, 12, 30)
+PAKAI_SHEET1 = {"DES"}  # file Des: tab bantu per brand udah dikosongin (28 Des), jadi baca langsung dari Sheet1
 COCOK = "per_video"  # 28 Des: banyak listing ganti nama, jadi video lama tetap pakai nama listing lamanya
 
 
@@ -163,39 +165,27 @@ class Sumber:
             out.append(r)
         return out
 
-    def video(self, bulan, sid, brand, users, alias):
-        """Baris video brand ini yang creatornya ada di sample. Hasil: list (creator, vid, tgl, pid, brand, nama, gmv, creator_asli)."""
-        rx = re.compile(BRAND_VID[brand])
+    def mentah(self, bulan, sid, tab):
+        """Baca 1 tab video sekali jalan -> {brand huruf kecil: [(creator, vid, tgl, pid, brand, nama, gmv)]}. Disimpen biar brand lain nggak baca ulang."""
+        k = (sid, "mentah", tab)
+        if k in self.simpan:
+            return self.simpan[k]
         b = self.book(sid)
-        grid = {w.title: w.row_count for w in retry(lambda: b.worksheets(), "daftar tab")}
-        tab = brand
-        cek = self.get(sid, f"'{tab}'!A2:H3")
-        if not cek or len(cek[0]) < 8 or any(str(x).startswith("#") for x in cek[0]):
-            log.warning(f"  {bulan}: tab {tab} lagi error -> pakai Sheet1")
-            tab = "Sheet1"
-        out, total, tgl_max = [], 0, ""
-        LANGKAH = 30000
-        for a in range(2, grid[tab] + 1, LANGKAH):
-            z = min(a + LANGKAH - 1, grid[tab])
+        baris = next(w.row_count for w in retry(lambda: b.worksheets(), "daftar tab") if w.title == tab)
+        out, LANGKAH = collections.defaultdict(list), 30000
+        for a in range(2, baris + 1, LANGKAH):
+            z = min(a + LANGKAH - 1, baris)
             rs = retry(lambda: b.values_batch_get([f"'{tab}'!B{a}:C{z}", f"'{tab}'!E{a}:H{z}", f"'{tab}'!J{a}:J{z}"],
                                                   params={"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}),
                        f"baca {bulan} {tab} {a}-{z}")["valueRanges"]
             x, y, w = [r.get("values", []) for r in rs]
-            n = max(len(x), len(y))
-            for i in range(n):
-                e = y[i] if i < len(y) else []
+            for i, e in enumerate(y):
                 if len(e) < 4:
                     continue
-                asli = trim(e[0]).lower()
-                br = trim(e[3]).lower()
-                if not asli or not rx.search(br):
-                    continue
-                total += 1
-                cr = alias.get(asli, asli)
-                if cr not in users:
+                asli, br = trim(e[0]).lower(), sys.intern(trim(e[3]).lower())
+                if not asli:
                     continue
                 bc = x[i] if i < len(x) else []
-                vid = trim(bc[0]) if bc else ""
                 tg = bc[1] if len(bc) > 1 else ""
                 tg = ke_tgl(tg).isoformat() if num(tg) else trim(tg)
                 gv = w[i][0] if i < len(w) and w[i] else 0
@@ -204,11 +194,35 @@ class Sumber:
                         gv = float(str(gv).replace(",", "") or 0)
                     except ValueError:
                         gv = 0
-                tgl_max = max(tgl_max, tg)
-                out.append((cr, vid, tg, trim(e[1]), br, teks(e[2]), gv, asli))
+                out[br].append((sys.intern(asli), trim(bc[0]) if bc else "", sys.intern(tg), sys.intern(trim(e[1])), br, sys.intern(teks(e[2])), gv))
+        self.simpan[k] = out
+        return out
+
+    def video(self, bulan, sid, brand, users, alias, tab=None):
+        """Baris video brand ini yang creatornya ada di sample. Hasil: list (creator, vid, tgl, pid, brand, nama, gmv, creator_asli)."""
+        rx = re.compile(BRAND_VID[brand])
+        tab = tab or ("Sheet1" if bulan in PAKAI_SHEET1 else brand)
+        if tab != "Sheet1":
+            try:
+                cek = self.get(sid, f"'{tab}'!A2:H3", n=3)
+            except Exception:  # noqa
+                cek = []
+            if not cek or len(cek[0]) < 8 or any(str(x).startswith("#") for x in cek[0]):
+                log.warning(f"  {bulan}: tab {tab} lagi error / nggak ada -> pakai Sheet1")
+                tab = "Sheet1"
+        out, total, tgl_max = [], 0, ""
+        for br, rows in self.mentah(bulan, sid, tab).items():
+            if not rx.search(br):
+                continue
+            total += len(rows)
+            for asli, vid, tg, pid, _, nm, gv in rows:
+                cr = alias.get(asli, asli)
+                if cr in users:
+                    tgl_max = max(tgl_max, tg)
+                    out.append((cr, vid, tg, pid, br, nm, gv, asli))
         if total == 0:
             raise RuntimeError(f"video {bulan} {brand} kosong")
-        log.info(f"  video {bulan}: {total:,} baris {brand}, {len(out):,} dari creator sample, s/d {tgl_max}")
+        log.info(f"  video {bulan} ({tab}): {total:,} baris {brand}, {len(out):,} dari creator sample, s/d {tgl_max}")
         return out
 
 
