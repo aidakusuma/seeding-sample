@@ -13,6 +13,11 @@ on:
         type: choice
         options: ["ya", "tidak"]
         default: "ya"
+      izin_turun:
+        description: "Pengaman: tetap tulis walau total turun >10%? (biasanya biarin 'tidak')"
+        type: choice
+        options: ["tidak", "ya"]
+        default: "tidak"
 concurrency:
   group: tombol-update
   cancel-in-progress: false
@@ -32,6 +37,7 @@ jobs:
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           BRAND: ${{ github.event.inputs.brand }}
+          IZIN_TURUN: ${{ github.event.inputs.izin_turun }}
         run: python tombol_update.py
       - name: 2. Update LS + unique creator ALL
         if: ${{ github.event.inputs.ikut_ls == 'ya' || github.event.inputs.brand == 'LS saja' }}

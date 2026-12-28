@@ -189,6 +189,8 @@ def cek_turun(act, brand, rekap):
         return ""
     a, b = angka(prev), angka([r[:21] for r in rekap[:24]])
     log.info(f"  total angka rekap: sebelumnya {a:,.0f}, sekarang {b:,.0f}")
+    if os.environ.get("IZIN_TURUN", "").lower() == "ya":
+        return ""
     return f"total turun dari {a:,.0f} ke {b:,.0f}" if b < 0.9 * a else ""
 
 

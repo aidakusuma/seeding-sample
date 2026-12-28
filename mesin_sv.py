@@ -39,7 +39,7 @@ UKURAN = re.compile(r"[0-9] ?(ML|GRAM|GR|GM|G)([^A-Z]|$)")
 BLN = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7, "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10,
        "nov": 11, "des": 12, "dec": 12}
 EPOCH = dt.date(1899, 12, 30)
-COCOK = "gabung"
+COCOK = "per_video"  # 28 Des: banyak listing ganti nama, jadi video lama tetap pakai nama listing lamanya
 
 
 # ---------------------------------------------------------------- alat kecil
