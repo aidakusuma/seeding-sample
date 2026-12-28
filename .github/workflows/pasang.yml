@@ -5,7 +5,7 @@ on:
       langkah:
         description: "salin = tombol_update saja | pulihkan = balikin rumus | kembalikan = darurat balik ke angka dikunci"
         type: choice
-        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs", "sku_uhbs", "cek_akses", "q1_bikin", "q1_bikin_ulang", "q1_uji", "q1_rapihin"]
+        options: ["salin", "pulihkan", "kembalikan", "pecah_uhbs", "sku_uhbs", "cek_akses", "q1_bikin", "q1_bikin_ulang", "q1_uji", "q1_rapihin", "uji_mesin"]
 jobs:
   jalan:
     runs-on: ubuntu-latest
@@ -29,6 +29,7 @@ jobs:
             q1_bikin_ulang) ULANG=ya python q1/bikin_template.py ;;
             q1_uji) python q1/uji_template.py ;;
             q1_rapihin) python q1/rapihin.py ;;
+            uji_mesin) python uji_mesin.py ;;
             pulihkan) python pulihkan_rumus.py ;;
             kembalikan) python kembalikan_nilai.py ;;
           esac
