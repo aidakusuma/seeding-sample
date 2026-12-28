@@ -67,6 +67,12 @@ def trim(x):
     return re.sub(" +", " ", teks(x)).strip(" ")
 
 
+def kode(x):
+    """Potongan kode PC. Spasi aneh (tab, \\r, nbsp) di kode angka dibuang, sama kayak SPLIT di Google Sheets."""
+    s = teks(x)
+    return str(int(s.strip())) if re.fullmatch(r"\d+", s.strip()) else trim(s)
+
+
 def nama_user(x):
     s = teks(x).split("\n")[0]
     s = s.split("?")[0]
@@ -324,7 +330,7 @@ def hitung(gc, brand, src=None):
         for r in rb[t]:
             if teks(r[8]) == "" or BATAL.search(teks(r[13]).lower()):
                 continue
-            cd = [trim(p) for p in teks(r[5]).split("\n") if p != ""]
+            cd = [kode(p) for p in teks(r[5]).split("\n") if p != ""]
             nm = [trim(p) for p in teks(r[6]).split("\n") if p != ""]
             cd = [ali_pc.get(p.lower(), p) for p in cd]
             nm = [ali_nm.get(p.lower(), p) for p in nm]
@@ -357,7 +363,7 @@ def hitung(gc, brand, src=None):
                         st[i + 1] += gv
                 ub = un.split("\n")[0].lower()
                 if "TOP" in t or "MID" in t:
-                    tier = tm.get(ub + "|" + bd, "Not in list") if un else ""
+                    tier = tm.get(f"{ub}|{bd}".lower(), "Not in list") if un else ""
                 elif "MEGAMCN" in t:
                     j = ",".join(paid.get(ub, []))
                     tier = "Not paid" if not j else "Paid" if (bd in j or (bd in ("DOVE", "TRESEMME", "CLEAR", "SUNSILK") and "UHBS" in j)) else "Paid (other brand)"

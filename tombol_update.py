@@ -23,9 +23,12 @@ import gspread
 from google.oauth2.service_account import Credentials
 from gspread.utils import rowcol_to_a1, a1_to_rowcol
 
+import mesin_sv
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACT = "1UYOjJGkU6T5_wEh4A7q55gjpGKiN9Zl5X8JvhURRaRE"
 WIB = ZoneInfo("Asia/Jakarta")
+SUMBER = (os.environ.get("SUMBER") or "MESIN").upper()  # MESIN = hitung di Python | TRACKER = salin hasil rumus tracker (cara lama)
 ERR = ("#REF!", "#N/A", "#VALUE!", "#ERROR!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "Loading...")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
@@ -178,6 +181,17 @@ def baca_tracker(gc, act, brand, info):
     return trk, rekap, wk, "", ""
 
 
+def cek_turun(act, brand, rekap):
+    """Total konten turun >10% dibanding angka terakhir -> kemungkinan data mentahnya lagi bermasalah, jangan ditimpa."""
+    try:
+        prev = act.worksheet(f"TRK_{brand}_REKAP").get("A1:U24", value_render_option="UNFORMATTED_VALUE")
+    except Exception:  # noqa
+        return ""
+    a, b = angka(prev), angka([r[:21] for r in rekap[:24]])
+    log.info(f"  total angka rekap: sebelumnya {a:,.0f}, sekarang {b:,.0f}")
+    return f"total turun dari {a:,.0f} ke {b:,.0f}" if b < 0.9 * a else ""
+
+
 def main():
     cfg = json.load(open(os.path.join(HERE, "tombol_map.json"), encoding="utf-8"))
     pilih = (os.environ.get("BRAND", "semua") or "semua").upper()
@@ -185,22 +199,35 @@ def main():
     act = retry(lambda: gc.open_by_key(ACT), "buka activation")
     st_brand, st_tab = baca_status(act)
     now = dt.datetime.now(WIB).strftime("%d %b %H:%M")
-    status, sku_baru = {}, {}
+    status, sku_baru, src = {}, {}, None
     for brand, info in cfg["tracker"].items():
         if pilih != "SEMUA" and brand != pilih:
             continue
         log.info(f"===== {brand}")
-        # tracker yang lama nggak dibuka butuh +-15-20 menit buat ngitung ulang -> ditunggu dulu
-        maks = int(os.environ.get("MAKS_TUNGGU_MENIT", "40"))
-        mulai = time.time()
-        while True:
-            trk, rekap, wk, masalah, teks_status = baca_tracker(gc, act, brand, info)
-            if not masalah:
-                break
-            if time.time() - mulai > maks * 60:
-                break
-            log.warning(f"  {brand}: {masalah} -> tunggu 2 menit, coba lagi")
-            time.sleep(120)
+        hasil, trk = None, None
+        if SUMBER == "MESIN":
+            # hitungan dikerjain Python langsung dari data mentah (mesin_sv.py), nggak nunggu rumus tracker
+            try:
+                src = src or mesin_sv.Sumber(gc)
+                hasil = mesin_sv.hitung(gc, brand, src)
+                rekap, wk = hasil["rekap"], hasil["wk"]
+                masalah = cek_turun(act, brand, rekap)
+                teks_status = "✗ angka turun drastis"
+            except Exception as e:  # noqa
+                log.exception(f"  mesin gagal: {str(e)[:200]}")
+                masalah, teks_status = "gagal hitung", "✗ gagal dihitung"
+        else:
+            # tracker yang lama nggak dibuka butuh +-15-20 menit buat ngitung ulang -> ditunggu dulu
+            maks = int(os.environ.get("MAKS_TUNGGU_MENIT", "40"))
+            mulai = time.time()
+            while True:
+                trk, rekap, wk, masalah, teks_status = baca_tracker(gc, act, brand, info)
+                if not masalah:
+                    break
+                if time.time() - mulai > maks * 60:
+                    break
+                log.warning(f"  {brand}: {masalah} -> tunggu 2 menit, coba lagi")
+                time.sleep(120)
         if masalah:
             log.error(f"  {brand}: {masalah} -> dilewati, angka lama dipakai")
             status[brand] = teks_status
@@ -210,7 +237,7 @@ def main():
         log.info(f"  REKAP_BRAND {len(rekap)} baris, WK_UNQ {len(wk) - 1:,} kunci -> ditulis")
 
         try:
-            punya = pc_terpetakan(trk)
+            punya = hasil["sku"] if hasil else pc_terpetakan(trk)
         except Exception:  # noqa
             punya = None
         lewat = []
@@ -223,12 +250,16 @@ def main():
                 else:
                     lama = len([x for x in retry(lambda: ws.col_values(4), "baca kolom D")[start - 1:] if str(x).strip()])
                     hash_lama = ""
-                src = trk.worksheet(tab["tab_tracker"])
                 data = []
-                for anchor, c1, c2 in tab["kolom"]:
-                    v = retry(lambda: src.get(f"{c1}2:{c2}", value_render_option="UNFORMATTED_VALUE",
-                                              date_time_render_option="SERIAL_NUMBER"), f"baca {tab['tab_tracker']} {c1}:{c2}")
-                    data.append((anchor, c1, c2, rapikan(v)))
+                if hasil:
+                    for anchor, c1, c2 in tab["kolom"]:
+                        data.append((anchor, c1, c2, mesin_sv.kolom(hasil["tab"][tab["tab_tracker"]], c1, c2)))
+                else:
+                    ws_trk = trk.worksheet(tab["tab_tracker"])
+                    for anchor, c1, c2 in tab["kolom"]:
+                        v = retry(lambda: ws_trk.get(f"{c1}2:{c2}", value_render_option="UNFORMATTED_VALUE",
+                                                     date_time_render_option="SERIAL_NUMBER"), f"baca {tab['tab_tracker']} {c1}:{c2}")
+                        data.append((anchor, c1, c2, rapikan(v)))
                 k = isi_nama_kosong(data[0][3], punya)
                 if k:
                     log.info(f"  {nama}: {k:,} baris nama produknya kosong di RBP -> diisi dari kode PC")
