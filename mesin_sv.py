@@ -220,12 +220,15 @@ def hitung(gc, brand, src=None):
     trk = TRK[brand]
     # SKU_MAP + SKU yang disamakan (kolom H:K, khusus Vaseline)
     try:
-        sm = src.get(trk, "SKU_MAP!A1:L140", n=2)[1:]
+        gc.set_timeout(45)  # tracker yang lagi berat jangan ditungguin lama
+        sm = src.get(trk, "SKU_MAP!A1:L140", n=1)[1:]
         if len(sm) < 80:
             raise RuntimeError("isi SKU_MAP nggak lengkap")
     except Exception as e:  # noqa  tracker lagi berat -> pakai salinan terakhir di repo
         log.warning(f"  SKU_MAP tracker {brand} nggak kebaca ({str(e)[:80]}) -> pakai cache/sku_map.json")
         sm = json.load(open(os.path.join(HERE, "cache", "sku_map.json"), encoding="utf-8"))[brand][1:]
+        src.simpan[(trk, "SKU_MAP!A1:L140")] = [[]] + sm
+    gc.set_timeout(300)
     sku = []
     for r in sm:
         r = [teks(x) for x in r] + [""] * 12
@@ -260,11 +263,12 @@ def hitung(gc, brand, src=None):
             alias.setdefault(*x)
     log.info(f"  creator sample {len(users):,}, video form {len(form):,}, ganti username {len(alias):,}")
     # SC_VID (digabung per creator+video+produk per bulan)
-    grup = []
+    grup, semua_nama = [], []
     for bln, sid in ANALYTICS:
-        g = {}
+        g, sn = {}, collections.defaultdict(set)
         for cr, vid, tg, pid, br, nm, gv, asli in src.video(bln, sid, brand, users, alias):
             k = (cr, vid, pid, br)
+            sn[k].add(nm.upper())
             lk = f"https://www.tiktok.com/@{asli}/video/{vid}"
             if k in g:
                 o = g[k]
@@ -272,21 +276,28 @@ def hitung(gc, brand, src=None):
             else:
                 g[k] = (tg, lk, nm, gv)
         grup.append(g)
+        semua_nama.append(sn)
     # NAME_PC: produk -> kode PC sample (gabungan semua nama yang pernah dipakai listing itu)
     # COCOK=gabung    : nama dari semua bulan digabung (aturan rumus tracker)
     # COCOK=per_bulan : video Okt dicocokin pakai nama listing di file Okt, Nov pakai Nov, Des pakai Des
+    # COCOK=per_video : tiap video dicocokin pakai nama listing yang tercatat di baris video itu sendiri
+    #                   (listing yang ganti nama belakangan nggak ngubah hitungan video lama)
     cara = (os.environ.get("COCOK") or COCOK).lower()
-    peta = []
+    peta, isi_pc = [], {}
+
+    def pc_nama(br, nn):
+        """Kode PC yang cocok sama satu nama listing."""
+        if (br, nn) not in isi_pc:
+            ada = bool(UKURAN.search(nn))
+            isi_pc[(br, nn)] = {pc for b, pc, _, k1, k2 in sku if b == br and k1.search(nn) and (not ada or k2.search(nn))}
+        return isi_pc[(br, nn)]
+
     for bagian in ([grup] if cara == "gabung" else [[g] for g in grup]):
         nama_unik = {(k[3], v[2].upper(), k[2]) for g in bagian for k, v in g.items()}
         pid_pc = collections.defaultdict(set)
         for br, nn, pid in nama_unik:
-            if not pid:
-                continue
-            ada = bool(UKURAN.search(nn))
-            for b, pc, _, k1, k2 in sku:
-                if b == br and k1.search(nn) and (not ada or k2.search(nn)):
-                    pid_pc[pid].add(pc)
+            if pid:
+                pid_pc[pid] |= pc_nama(br, nn)
         peta.append(pid_pc)
     if len(peta) == 1:
         peta *= len(grup)
@@ -294,10 +305,10 @@ def hitung(gc, brand, src=None):
     kunci = {}  # sample
     cocok = collections.defaultdict(dict)
     kenal = set()
-    for g, pid_pc in zip(grup, peta):
+    for bi, (g, pid_pc) in enumerate(zip(grup, peta)):
         for (cr, vid, pid, br), (tg, lk, nm, gv) in g.items():
             kenal.add(vid)
-            for pc in pid_pc.get(pid, ()):
+            for pc in (set().union(*(pc_nama(br, x) for x in semua_nama[bi][(cr, vid, pid, br)])) if cara == "per_video" else pid_pc.get(pid, ())):
                 d = cocok[cr + "|" + pc]
                 o = d.get(vid)
                 d[vid] = (max(o[0], lk), o[1] + gv, max(o[2], tg)) if o else (lk, gv, tg)

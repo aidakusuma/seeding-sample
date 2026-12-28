@@ -1,4 +1,4 @@
-"""Ngecek pengaruh listing yang ganti nama: cocokin nama gabungan semua bulan vs nama per bulan (cuma baca)."""
+"""Ngecek pengaruh listing yang ganti nama: gabung vs per_bulan vs per_video (cuma baca)."""
 import os
 import mesin_sv as m
 from tombol_update import login, log
@@ -10,18 +10,10 @@ def video(bln, sid, brand, users, alias):
         simp[k] = asli(bln, sid, brand, users, alias)
     return simp[k]
 src.video = video
-for b in ("UHBS", "PONDS", "VASELINE", "GAL"):
-    out = []
-    for s in ("gabung", "per_bulan"):
+for b in ("UHBS", "PONDS", "GAL", "VASELINE"):
+    for s in ("gabung", "per_bulan", "per_video"):
         os.environ["COCOK"] = s
         h = m.hitung(gc, b, src)
-        log.info(f"MINGGUAN {b} {s}: " + " ".join(f"{r[0]}={sum(r[1:11]):.0f}" for r in h["rekap"][1:4]))
-        t = {}
-        for tab, rows in h["tab"].items():
-            for r in rows:
-                q = r["AH"][0]
-                bl = m.ke_tgl(q).month if m.num(q) else 0
-                x = t.setdefault(bl, [0, 0, 0]); x[0] += r["BE"][2]; x[1] += r["BE"][4]; x[2] += r["BE"][6]
-        out.append(t)
-    for bl in (10, 11, 12):
-        log.info(f"NAMA {b} request {bl}: [okt,nov,des] gabung={out[0].get(bl)} | per bulan={out[1].get(bl)}")
+        for i in list(range(1, 4)) + list(range(11, 14)) + ([20, 21] if len(h["rekap"]) > 21 and "MID" in str(h["rekap"][20][0]) else []):
+            r = h["rekap"][i]
+            log.info(f"MGG {s} {r[0]}: " + " ".join(str(int(x or 0)) for x in r[1:16]))
