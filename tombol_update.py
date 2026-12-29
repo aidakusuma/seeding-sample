@@ -204,6 +204,11 @@ def main():
     st_brand, st_tab = baca_status(act)
     now = dt.datetime.now(WIB).strftime("%d %b %H:%M")
     status, sku_baru, src = {}, {}, None
+    prm = retry(lambda: act.worksheet("Ringkasan Seeding SOW").get("A3:Z3", value_render_option="UNFORMATTED_VALUE"), "baca parameter")
+    cut = mesin_sv.baca_cutoff(prm[0] if prm else [])
+    if cut:
+        mesin_sv.BATAS_DES = cut
+    log.info(f"Cutoff Des: {mesin_sv.BATAS_DES} ({'dari sheet' if cut else 'bawaan'})")
     for brand, info in cfg["tracker"].items():
         if pilih != "SEMUA" and brand != pilih:
             continue

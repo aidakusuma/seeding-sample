@@ -34,7 +34,8 @@ TABS = {"VASELINE": [("VASELINE TOP CREATOR", "VASELINE TOP CREATOR"), ("VASELIN
         "UHBS": [("UHBS TOP CREATOR",) * 2, ("UHBS NEW CREATOR",) * 2, ("UHBS MEGAMCN",) * 2]}
 BRAND_VID = {"VASELINE": r"^vaseline$", "PONDS": r"^ponds$", "GAL": r"^gal$", "UHBS": r"^(dove|sunsilk|clear|tresemme)$"}
 BRAND_FORM = {"VASELINE": r"^VASELINE$", "PONDS": r"^PONDS$", "GAL": r"GLOW|^GAL$", "UHBS": r"^(DOVE|SUNSILK|CLEAR|TRESEMME)$"}
-NOV1, DES1, BATAS_DES = "2026-11-01", "2026-12-01", dt.date(2026, 12, 19)  # sampai 19 Des: sample belum datang -> dihitung dari request
+NOV1, DES1 = "2026-11-01", "2026-12-01"
+BATAS_DES = dt.date(2026, 12, 26)  # sample Des yang belum datang s/d cutoff -> dihitung dari request. Ditimpa sama parameter di sheet (baca_cutoff)
 BATAL = re.compile(r"batal|cancel|tidak jadi|tdk jadi|gak jadi|ga jadi|gajadi|tidak bisa kirim|tdk bisa kirim|gak bisa kirim|ga bisa kirim|gabisa kirim")
 UKURAN = re.compile(r"[0-9] ?(ML|GRAM|GR|GM|G)([^A-Z]|$)")
 BLN = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7, "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10,
@@ -127,6 +128,16 @@ def rapi_tgl(v, hari_ini):
         h, b = int(h0.group(1)), BLN[w.group(0)[:3]]
     y, b = yr + (b - 1) // 12, (b - 1) % 12 + 1
     return ke_serial(dt.date(y, b, 1)) + h - 1
+
+
+def baca_cutoff(baris_param):
+    """Ambil 'Des cutoff (termasuk)' dari baris parameter tab Ringkasan Seeding SOW (nilai mentah). None kalau nggak ketemu / aneh."""
+    for i, x in enumerate(baris_param):
+        if str(x).strip().lower().startswith("des cutoff") and i + 1 < len(baris_param) and num(baris_param[i + 1]):
+            d = ke_tgl(baris_param[i + 1])
+            if dt.date(2026, 12, 1) <= d <= dt.date(2026, 12, 31):
+                return d
+    return None
 
 
 # ---------------------------------------------------------------- baca data
